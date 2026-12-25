@@ -71,7 +71,7 @@ import { AdminPanel, AdminPinModal } from './components/AdminPanel';
 import { MerchantPortal } from './components/MerchantPortal';
 import { TopUpSheet } from './components/TopUpSheet';
 import { AuthScreen } from './components/AuthScreen';
-import { signInWithPassword, signUpWithPassword } from './lib/auth';
+import { signInWithPassword, signOut as signOutFromSupabase, signUpWithPassword } from './lib/auth';
 import { supabase } from './lib/supabase';
 import { readAndCompressImage } from './utils/imageUpload';
 import {
@@ -4016,14 +4016,19 @@ export default function App() {
                       <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                     </button>
                     <button
-                      onClick={() => {
-                        setAuthName(userProfile.name);
-                        setAuthEmail(userProfile.email);
-                        setUserProfile(prev => ({ ...prev, isLoggedIn: false }));
-                        setAdminSession(null);
-                        setAppMode('user');
-                        setShowNotifications(false);
-                        showToast('Anda berhasil keluar dari akun.', 'info');
+                      onClick={async () => {
+                        try {
+                          await signOutFromSupabase();
+                          setAuthName(userProfile.name);
+                          setAuthEmail(userProfile.email);
+                          setUserProfile(prev => ({ ...prev, isLoggedIn: false }));
+                          setAdminSession(null);
+                          setAppMode('user');
+                          setShowNotifications(false);
+                          showToast('Anda berhasil keluar dari akun.', 'info');
+                        } catch (error) {
+                          showToast(error instanceof Error ? error.message : 'Gagal keluar dari akun. Coba lagi.', 'error');
+                        }
                       }}
                       className="w-full px-4 min-h-[54px] flex items-center justify-between gap-2 text-rose-600 dark:text-rose-400 active:bg-slate-50 dark:active:bg-white/5 cursor-pointer"
                     >
