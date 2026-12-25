@@ -417,7 +417,7 @@ export function AdminPanel({
               Antrean Verifikasi KYC ({pendingKycCount})
             </div>
             {kycQueue.length === 0 ? (
-              <div className="p-4 text-xs text-slate-500">Belum ada pengajuan KYC.</div>
+              <div className="p-4 text-xs leading-relaxed text-amber-700 dark:text-amber-300">Antrean KYC belum terhubung ke data Supabase. Pengajuan belum dapat ditampilkan atau diputuskan dari panel ini.</div>
             ) : (
               kycQueue.map(item => (
                 <div key={item.id} className="p-4 space-y-2.5 text-[13px]">
@@ -453,20 +453,9 @@ export function AdminPanel({
                     </div>
                   )}
                   {item.status === 'pending' && (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => onApproveKyc(item)}
-                        className="flex-1 h-10 rounded-full bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
-                      >
-                        Setujui
-                      </button>
-                      <button
-                        onClick={() => onRejectKyc(item)}
-                        className="px-5 h-10 rounded-full bg-[#F3EFFC] dark:bg-white/10 text-xs font-semibold cursor-pointer"
-                      >
-                        Tolak
-                      </button>
-                    </div>
+                    <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+                      Keputusan dinonaktifkan sampai pemeriksaan KYC dan pencatatan audit berjalan melalui backend.
+                    </p>
                   )}
                 </div>
               ))
