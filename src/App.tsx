@@ -526,10 +526,11 @@ export default function App() {
   // Company payment destinations are authoritative in Supabase. RLS exposes
   // active accounts publicly and reserves management for database super_admins.
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let cancelled = false;
     const loadCompanyAccounts = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('company_payment_accounts')
         .select('id, account_type, label, account_number, account_name, active, note')
         .order('created_at', { ascending: true });
