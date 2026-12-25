@@ -95,7 +95,6 @@ interface AdminPanelProps {
   onResolveReport: (rep: UserReport) => void;
   onDeleteReport: (rep: UserReport) => void;
   onSuspendByReport: (rep: UserReport) => void;
-  onChangeAdminPin: (newPin: string) => void;
   onClearAuditLog: () => void;
   onLockPanel: () => void;
   onError: (msg: string) => void;
@@ -151,7 +150,6 @@ export function AdminPanel({
   onResolveReport,
   onDeleteReport,
   onSuspendByReport,
-  onChangeAdminPin,
   onClearAuditLog,
   onLockPanel,
   onError
@@ -179,8 +177,6 @@ export function AdminPanel({
     ? tab
     : availableTabs[0]?.id || 'ops';
   const [draftRate, setDraftRate] = useState(String(commissionRate));
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
   const [zoomProof, setZoomProof] = useState<string | null>(null);
   const [editingAcc, setEditingAcc] = useState<CompanyPaymentAccount | null>(null);
   const [uploadingQris, setUploadingQris] = useState(false);
@@ -245,21 +241,6 @@ export function AdminPanel({
       return;
     }
     onChangeCommissionRate(Math.round(parsed));
-  };
-
-  const handleSavePin = () => {
-    const clean = newPin.replace(/\D/g, '');
-    if (clean.length < 4 || clean.length > 8) {
-      onError('PIN akses harus 4–8 digit angka.');
-      return;
-    }
-    if (clean !== confirmPin.replace(/\D/g, '')) {
-      onError('Konfirmasi PIN tidak cocok.');
-      return;
-    }
-    onChangeAdminPin(clean);
-    setNewPin('');
-    setConfirmPin('');
   };
 
   return (
@@ -1170,41 +1151,6 @@ export function AdminPanel({
                 Simpan
               </button>
             </div>
-          </section>
-
-          <section className="bg-white dark:bg-[#14141F] rounded-[24px] app-surface p-4 space-y-3 text-xs">
-            <h3 className="font-display text-[14px] font-bold text-slate-900 dark:text-white">
-              Ubah PIN Akses Panel Admin
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={8}
-                value={newPin}
-                onChange={e => setNewPin(e.target.value.replace(/\D/g, ''))}
-                placeholder="PIN baru"
-                className="h-11 px-3.5 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
-              />
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={8}
-                value={confirmPin}
-                onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-                placeholder="Ulangi PIN"
-                className="h-11 px-3.5 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
-              />
-            </div>
-            <button
-              onClick={handleSavePin}
-              className="w-full h-10 rounded-full bg-[#F3EFFC] dark:bg-white/10 text-[#661DC9] dark:text-violet-200 font-semibold cursor-pointer"
-            >
-              Simpan PIN Baru
-            </button>
-            <p className="text-[10.5px] text-slate-400 dark:text-slate-500">
-              Kunci pratinjau lokal. Untuk peluncuran produksi, wajib gunakan verifikasi peran Super Admin di sisi server.
-            </p>
           </section>
 
           <section className="bg-white dark:bg-[#14141F] rounded-[24px] app-surface divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
