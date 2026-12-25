@@ -1752,17 +1752,6 @@ export default function App() {
             showToast(error instanceof Error ? error.message : 'Pendaftaran gagal. Coba lagi.', 'error');
           }
         }}
-        onPreviewGuest={() => {
-          setUserProfile(prev => ({
-            ...DEFAULT_USER,
-            name: prev.name || DEFAULT_USER.name,
-            email: prev.email || DEFAULT_USER.email,
-            isLoggedIn: true
-          }));
-          setActiveTab('beranda');
-          setAppMode('user');
-          showToast('Masuk mode pratinjau aplikasi.', 'info');
-        }}
         />
       </BrandAppearanceProvider>
     );
