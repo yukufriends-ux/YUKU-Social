@@ -104,12 +104,6 @@ import {
   YUKU_LOGO_IMAGE,
   USER_AVATAR_IMAGE,
   PORTFOLIO_CAFE_IMAGE,
-  INITIAL_TALENTS,
-  INITIAL_POSTS,
-  INITIAL_ORDERS,
-  INITIAL_WALLET_HISTORY,
-  INITIAL_KYC_QUEUE,
-  INITIAL_INCOMING_ORDERS
 } from './data/seed';
 
 type TabKey = 'beranda' | 'jelajah' | 'komunitas' | 'pesanan' | 'profil';
@@ -410,46 +404,16 @@ export default function App() {
     return () => authListener.subscription.unsubscribe();
   }, []);
 
-  const [talents, setTalents] = useState<Talent[]>(() => {
-    if (!persisted.talents) return INITIAL_TALENTS;
-    const seedById = new Map(INITIAL_TALENTS.map(item => [item.id, item]));
-    return persisted.talents.map(t => {
-      const seed = seedById.get(t.id);
-      if (!seed) return t;
-      const mergedSkills = Array.from(new Set([...seed.skills, ...t.skills]));
-      return {
-        ...t,
-        role: seed.role,
-        bio: t.bio === seed.bio || t.bio.length < seed.bio.length ? seed.bio : t.bio,
-        skills: mergedSkills
-      };
-    });
-  });
-  const [posts, setPosts] = useState<CommunityPost[]>(persisted.posts ?? INITIAL_POSTS);
-  const [orders, setOrders] = useState<Order[]>(() => {
-    if (!persisted.orders) return INITIAL_ORDERS;
-    const seedById = new Map(INITIAL_ORDERS.map(item => [item.id, item]));
-    return persisted.orders.map(o => {
-      const seed = seedById.get(o.id);
-      if (!seed || !seed.deliverableSummary || o.deliverableSummary) return o;
-      return {
-        ...o,
-        deliverableSummary: seed.deliverableSummary,
-        deliverableUrl: seed.deliverableUrl,
-        deliveredAt: seed.deliveredAt
-      };
-    });
-  });
-  const [favorites, setFavorites] = useState<string[]>(persisted.favorites ?? ['t1', 't3']);
-  const [walletBalance, setWalletBalance] = useState<number>(persisted.walletBalance ?? 450000);
-  const [yukuPoints, setYukuPoints] = useState<number>(persisted.yukuPoints ?? 1250);
-  const [walletHistory, setWalletHistory] = useState<WalletTransaction[]>(
-    persisted.walletHistory ?? INITIAL_WALLET_HISTORY
-  );
-  const [kycQueue, setKycQueue] = useState<PendingKycItem[]>(persisted.kycQueue ?? INITIAL_KYC_QUEUE);
-  const [incomingOrders, setIncomingOrders] = useState<IncomingPartnerOrder[]>(
-    persisted.incomingOrders ?? INITIAL_INCOMING_ORDERS
-  );
+  // Start with empty live-data collections; Supabase-backed loaders populate these after authentication.
+  const [talents, setTalents] = useState<Talent[]>(persisted.talents ?? []);
+  const [posts, setPosts] = useState<CommunityPost[]>(persisted.posts ?? []);
+  const [orders, setOrders] = useState<Order[]>(persisted.orders ?? []);
+  const [favorites, setFavorites] = useState<string[]>(persisted.favorites ?? []);
+  const [walletBalance, setWalletBalance] = useState<number>(persisted.walletBalance ?? 0);
+  const [yukuPoints, setYukuPoints] = useState<number>(persisted.yukuPoints ?? 0);
+  const [walletHistory, setWalletHistory] = useState<WalletTransaction[]>(persisted.walletHistory ?? []);
+  const [kycQueue, setKycQueue] = useState<PendingKycItem[]>(persisted.kycQueue ?? []);
+  const [incomingOrders, setIncomingOrders] = useState<IncomingPartnerOrder[]>(persisted.incomingOrders ?? []);
   const [partnerAcceptingOrders, setPartnerAcceptingOrders] = useState<boolean>(
     persisted.partnerAcceptingOrders ?? true
   );
@@ -1631,16 +1595,16 @@ export default function App() {
     setAuthEmail('');
     setTalentConsent(false);
     setBookingConsent(false);
-    setTalents(INITIAL_TALENTS);
-    setPosts(INITIAL_POSTS);
+    setTalents([]);
+    setPosts([]);
     setOrders([]);
     setFavorites([]);
     setWalletBalance(0);
     setYukuPoints(0);
     setWalletHistory([]);
     setTopUpRequests([]);
-    setKycQueue(INITIAL_KYC_QUEUE);
-    setIncomingOrders(INITIAL_INCOMING_ORDERS);
+    setKycQueue([]);
+    setIncomingOrders([]);
     setPartnerWithdrawals([]);
     setPartnerReleasedCredits(0);
     setBlockedTalentIds([]);
