@@ -106,7 +106,6 @@ type AppMode = 'user' | 'talent' | 'admin' | 'merchant';
 
 const CITIES = ['Semua Kota', 'Jakarta', 'Bali', 'Surabaya', 'Yogyakarta'];
 
-const STORAGE_KEY = 'yuku_state_v1';
 const CURRENT_POLICY_VERSION = '1.0';
 
 interface ChatMessage {
@@ -218,18 +217,6 @@ const formatDuration = (totalSeconds: number): string => {
   const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
   const secs = String(totalSeconds % 60).padStart(2, '0');
   return `${mins}:${secs}`;
-};
-
-const loadPersistedState = (): PersistedState => {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as PersistedState) : {};
-  } catch {
-    return {};
-  }
 };
 
 const formatCompactRupiah = (amount: number): string => {
@@ -369,8 +356,12 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Load persisted client state once
-  const [persisted] = useState<PersistedState>(() => loadPersistedState());
+  // Local browser state is not authoritative. Start clean until trusted backend loaders populate it.
+  const persisted = {} as PersistedState;
+  useEffect(() => {
+    // Remove legacy browser-only demo records from prior builds.
+    window.localStorage.removeItem('yuku_state_v1');
+  }, []);
 
   // Core Data State
   const [appMode, setAppMode] = useState<AppMode>('user');
@@ -584,77 +575,6 @@ export default function App() {
   const [newTalentPhoto, setNewTalentPhoto] = useState('');
   const [newTalentCoverPhoto, setNewTalentCoverPhoto] = useState('');
   const [newTalentPortfolioPhoto, setNewTalentPortfolioPhoto] = useState('');
-
-  // Persist app state to localStorage
-  useEffect(() => {
-    try {
-      const payload: PersistedState = {
-        talents,
-        posts,
-        orders,
-        favorites,
-        walletBalance,
-        yukuPoints,
-        walletHistory,
-        kycQueue,
-        incomingOrders,
-        partnerAcceptingOrders,
-        partnerWithdrawals,
-        partnerServiceProfile,
-        partnerReleasedCredits,
-        blockedTalentIds,
-        reports,
-        commissionRate,
-        adminAuditLog,
-        adminStaff,
-        brandAppearance,
-        homeBanner,
-        promoVouchers,
-        serviceCategories,
-        merchants,
-        merchantsVersion: 2,
-        notifications,
-        companyAccounts,
-        topUpRequests,
-        chatThreads,
-        csMessages,
-        userProfile
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [
-    talents,
-    posts,
-    orders,
-    favorites,
-    walletBalance,
-    yukuPoints,
-    walletHistory,
-    kycQueue,
-    incomingOrders,
-    partnerAcceptingOrders,
-    partnerWithdrawals,
-    partnerServiceProfile,
-    partnerReleasedCredits,
-    blockedTalentIds,
-    reports,
-    commissionRate,
-    adminAuditLog,
-    adminStaff,
-    brandAppearance,
-    homeBanner,
-    promoVouchers,
-    serviceCategories,
-    merchants,
-    notifications,
-    companyAccounts,
-    topUpRequests,
-    chatThreads,
-    csMessages,
-    userProfile
-  ]);
 
   useEffect(() => {
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -1421,7 +1341,7 @@ export default function App() {
 
   const handleConfirmDeleteAccount = () => {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem('yuku_state_v1');
     } catch {
       // Ignore storage access errors in restricted iframes.
     }
