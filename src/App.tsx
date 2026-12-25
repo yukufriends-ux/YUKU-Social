@@ -600,10 +600,7 @@ export default function App() {
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [showKycModal, setShowKycModal] = useState(false);
   const [showBecomeTalentModal, setShowBecomeTalentModal] = useState(false);
-  const [kycNik, setKycNik] = useState('');
   const [kycCity, setKycCity] = useState(persisted.userProfile?.city || 'Jakarta Selatan');
-  const [kycKtpPhoto, setKycKtpPhoto] = useState('');
-  const [kycSelfiePhoto, setKycSelfiePhoto] = useState('');
 
   // Extra Management & Safety Sheets
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -4801,7 +4798,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 10. KYC BOTTOM SHEET */}
+        {/* 10. KYC BOTTOM SHEET — disabled until secure server-side submission is available */}
         {showKycModal && (
           <div
             className="absolute inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end justify-center"
@@ -4822,153 +4819,14 @@ export default function App() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              {latestUserKyc && (
-                <div
-                  className={`rounded-2xl px-3.5 py-2.5 text-xs font-medium ${
-                    latestUserKyc.status === 'approved'
-                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : latestUserKyc.status === 'rejected'
-                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                        : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                  }`}
-                >
-                  {latestUserKyc.status === 'approved'
-                    ? 'Identitas Anda sudah terverifikasi oleh Admin.'
-                    : latestUserKyc.status === 'rejected'
-                      ? 'Pengajuan sebelumnya ditolak. Periksa kembali NIK lalu kirim ulang.'
-                      : `Pengajuan Anda (${latestUserKyc.city}) sedang menunggu verifikasi Admin.`}
-                </div>
-              )}
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Nomor Induk Kependudukan</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={16}
-                    value={kycNik}
-                    onChange={e => setKycNik(e.target.value.replace(/\D/g, ''))}
-                    placeholder="3271xxxxxxxxxxxx"
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Kota Domisili</label>
-                  <input
-                    type="text"
-                    value={kycCity}
-                    onChange={e => setKycCity(e.target.value)}
-                    placeholder="Contoh: Jakarta Selatan"
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block">Foto KTP (Opsional)</label>
-                    {kycKtpPhoto ? (
-                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        <SafeImage src={kycKtpPhoto} alt="Preview KTP" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setKycKtpPhoto('')}
-                          aria-label="Hapus foto KTP"
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="h-20 rounded-2xl border border-dashed border-[#661DC9]/35 bg-[#F3EFFC]/70 dark:bg-[#0B0B12] flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#661DC9] dark:text-violet-300 cursor-pointer">
-                        <Upload className="w-4 h-4" />
-                        Unggah KTP
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={e => handlePickUpload(e, setKycKtpPhoto, 720)}
-                        />
-                      </label>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block">Selfie KTP (Opsional)</label>
-                    {kycSelfiePhoto ? (
-                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        <SafeImage src={kycSelfiePhoto} alt="Preview Selfie" className="w-full h-full object-cover object-top" />
-                        <button
-                          type="button"
-                          onClick={() => setKycSelfiePhoto('')}
-                          aria-label="Hapus foto selfie"
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="h-20 rounded-2xl border border-dashed border-[#661DC9]/35 bg-[#F3EFFC]/70 dark:bg-[#0B0B12] flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#661DC9] dark:text-violet-300 cursor-pointer">
-                        <Camera className="w-4 h-4" />
-                        Unggah Selfie
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={e => handlePickUpload(e, setKycSelfiePhoto, 640)}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
+              <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+                Pengajuan verifikasi identitas sementara belum tersedia. Jangan masukkan NIK atau unggah foto KTP/selfie sampai pengiriman dan penyimpanan KYC terenkripsi di server aktif.
               </div>
               <button
-                disabled={latestUserKyc?.status === 'pending'}
-                onClick={() => {
-                  const hasPending = kycQueue.some(
-                    k =>
-                      !k.talentId &&
-                      k.role === 'Pengguna VIP' &&
-                      k.name.trim().toLowerCase() === userProfile.name.trim().toLowerCase() &&
-                      k.status === 'pending'
-                  );
-                  if (hasPending) {
-                    showToast('Pengajuan KYC Anda masih menunggu verifikasi Admin.', 'info');
-                    return;
-                  }
-                  const cleanNik = kycNik.replace(/\D/g, '');
-                  if (cleanNik.length !== 16) {
-                    showToast('Masukkan NIK 16 digit angka yang valid.', 'error');
-                    return;
-                  }
-                  if (!kycCity.trim()) {
-                    showToast('Masukkan kota domisili yang valid.', 'error');
-                    return;
-                  }
-                  setKycQueue(prev => [
-                    {
-                      id: makeId('KYC'),
-                      name: userProfile.name,
-                      role: 'Pengguna VIP',
-                      nik: cleanNik,
-                      city: kycCity.trim(),
-                      submittedAt: 'Hari Ini',
-                      status: 'pending',
-                      ktpPhoto: kycKtpPhoto || undefined,
-                      selfiePhoto: kycSelfiePhoto || undefined
-                    },
-                    ...prev
-                  ]);
-                  setKycNik('');
-                  setKycKtpPhoto('');
-                  setKycSelfiePhoto('');
-                  setShowKycModal(false);
-                  showToast('Pengajuan KYC dikirim ke antrean verifikasi Admin.');
-                }}
-                className={`w-full h-12 rounded-full text-white text-[14px] font-bold transition-opacity ${
-                  latestUserKyc?.status === 'pending'
-                    ? 'bg-slate-400 dark:bg-slate-700 cursor-not-allowed opacity-75'
-                    : 'bg-[#661DC9] hover:bg-[#5213B0] cursor-pointer'
-                }`}
+                onClick={() => setShowKycModal(false)}
+                className="w-full h-12 rounded-full bg-[#661DC9] hover:bg-[#5213B0] text-white text-[14px] font-bold cursor-pointer"
               >
-                {latestUserKyc?.status === 'pending' ? 'Menunggu Verifikasi Admin' : 'Kirim Pengajuan Verifikasi'}
+                Mengerti
               </button>
             </div>
           </div>
