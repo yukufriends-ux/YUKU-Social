@@ -11,10 +11,11 @@ interface AuthScreenProps {
   acceptedAt?: string;
   toast: { message: string; tone: 'success' | 'info' | 'error' } | null;
   onError: (msg: string) => void;
-  onLogin: (payload: { name: string; email: string; consent: boolean }) => void;
+  onLogin: (payload: { name: string; email: string; password: string; consent: boolean }) => void;
   onRegister: (payload: {
     name: string;
     email: string;
+    password: string;
     phone: string;
     city: string;
     roleIntent: 'user' | 'partner';
@@ -58,15 +59,19 @@ export function AuthScreen({
     const cleanPhone = phone.replace(/[^\d+]/g, '').trim();
 
     if (mode === 'login') {
-      if (!cleanName || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-        onError('Masukkan nama lengkap dan email yang valid.');
+      if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+        onError('Masukkan email yang valid.');
+        return;
+      }
+      if (password.length < 6) {
+        onError('Kata sandi minimal 6 karakter.');
         return;
       }
       if (!consent) {
         onError('Konfirmasi usia 18+ dan persetujuan ketentuan terlebih dahulu.');
         return;
       }
-      onLogin({ name: cleanName, email: cleanEmail, consent });
+      onLogin({ name: cleanName || cleanEmail.split('@')[0], email: cleanEmail, password, consent });
       return;
     }
 
@@ -97,6 +102,7 @@ export function AuthScreen({
     onRegister({
       name: cleanName,
       email: cleanEmail,
+      password,
       phone: cleanPhone,
       city,
       roleIntent,
@@ -197,6 +203,24 @@ export function AuthScreen({
                 className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
               />
             </div>
+
+            {mode === 'login' && (
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Kata Sandi</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Masukkan kata sandi"
+                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
+                  />
+                  <button type="button" onClick={() => setShowPassword(p => !p)} aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer">
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {mode === 'register' && (
               <>
