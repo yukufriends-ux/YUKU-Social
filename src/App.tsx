@@ -622,19 +622,6 @@ export default function App() {
   const [revisionNoteDraft, setRevisionNoteDraft] = useState('');
   const [merchantCardOrder, setMerchantCardOrder] = useState<Order | null>(null);
 
-  // Become Talent Form
-  const [showBecomeTalentModal, setShowBecomeTalentModal] = useState(false);
-  const [newTalentName, setNewTalentName] = useState('');
-  const [newTalentCategory, setNewTalentCategory] = useState<'companion' | 'professional'>('companion');
-  const [newTalentSubCategory, setNewTalentSubCategory] = useState<string>('Kondangan');
-  const [newTalentRole, setNewTalentRole] = useState('');
-  const [newTalentRate, setNewTalentRate] = useState('150000');
-  const [newTalentCity, setNewTalentCity] = useState('Jakarta');
-  const [newTalentNik, setNewTalentNik] = useState('');
-  const [newTalentPhoto, setNewTalentPhoto] = useState('');
-  const [newTalentCoverPhoto, setNewTalentCoverPhoto] = useState('');
-  const [newTalentPortfolioPhoto, setNewTalentPortfolioPhoto] = useState('');
-
   useEffect(() => {
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (iconLink) {
@@ -1279,80 +1266,6 @@ export default function App() {
     }
   };
 
-  const handleSubmitNewTalent = () => {
-    if (!newTalentName.trim() || !newTalentRole.trim()) {
-      showToast('Mohon lengkapi nama dan keahlian utama Anda.', 'error');
-      return;
-    }
-    const cleanNik = newTalentNik.replace(/\D/g, '');
-    if (cleanNik.length !== 16) {
-      showToast('Masukkan NIK 16 digit angka untuk verifikasi KTP.', 'error');
-      return;
-    }
-    const rawRate = Number(newTalentRate);
-    if (!Number.isFinite(rawRate) || rawRate < 50000 || rawRate > 50000000) {
-      showToast('Masukkan tarif valid antara Rp 50.000 - Rp 50.000.000.', 'error');
-      return;
-    }
-    const parsedRate = Math.round(rawRate);
-    const validSubList = newTalentCategory === 'companion' ? companionCategoryNames : proCategoryNames;
-    const resolvedSubCategory = validSubList.includes(newTalentSubCategory)
-      ? newTalentSubCategory
-      : validSubList[0] || newTalentSubCategory;
-    const created: Talent = {
-      id: makeId('TLT'),
-      name: newTalentName.trim(),
-      role: newTalentRole.trim(),
-      category: newTalentCategory,
-      subCategory: resolvedSubCategory,
-      rating: 5.0,
-      reviewsCount: 0,
-      rate: parsedRate,
-      rateUnit: newTalentCategory === 'companion' ? 'jam' : 'proyek',
-      location: newTalentCity,
-      isOnline: true,
-      image: newTalentPhoto || userProfile.avatar || USER_AVATAR_IMAGE,
-      coverImage: newTalentCoverPhoto || undefined,
-      bio: `Penyedia layanan ${newTalentRole.trim()} di area ${newTalentCity}. Siap memberikan pengalaman yang aman dan menyenangkan.`,
-      skills: [newTalentRole.trim(), newTalentCity],
-      completedOrders: 0,
-      verifiedId: false,
-      portfolio: newTalentPortfolioPhoto ? [newTalentPortfolioPhoto] : [],
-      reviewsList: []
-    };
-    setTalents(prev => [created, ...prev]);
-    setKycQueue(prev => [
-      {
-        id: makeId('KYC'),
-        talentId: created.id,
-        name: created.name,
-        role: created.role,
-        nik: cleanNik,
-        city: created.location,
-        submittedAt: 'Hari Ini',
-        status: 'pending'
-      },
-      ...prev
-    ]);
-    setUserProfile(prev => ({
-      ...prev,
-      policyVersion: CURRENT_POLICY_VERSION,
-      policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`
-    }));
-    setShowBecomeTalentModal(false);
-    setNewTalentName('');
-    setNewTalentRole('');
-    setNewTalentNik('');
-    setNewTalentRate('150000');
-    setNewTalentCategory('companion');
-    setNewTalentSubCategory(companionCategoryNames[0] || 'Kondangan');
-    setNewTalentCity('Jakarta');
-    setNewTalentPhoto('');
-    setNewTalentCoverPhoto('');
-    setNewTalentPortfolioPhoto('');
-    setTalentConsent(false);
-    showToast('Pendaftaran berhasil dikirim dan akan tampil setelah disetujui Admin.');
-  };
 
   const handleSubmitReport = (payload: {
     target: ReportTarget;
@@ -5195,7 +5108,7 @@ export default function App() {
           }}
         />
 
-        {/* 14. BECOME TALENT BOTTOM SHEET */}
+        {/* Partner onboarding stays closed until secure KYC submission is deployed. */}
         {showBecomeTalentModal && (
           <div
             className="absolute inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end justify-center"
@@ -5203,11 +5116,10 @@ export default function App() {
           >
             <div
               onClick={e => e.stopPropagation()}
-              className="w-full bg-white dark:bg-[#14141F] rounded-t-[28px] px-5 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 max-h-[90dvh] overflow-y-auto no-scrollbar animate-sheet-up"
+              className="w-full bg-white dark:bg-[#14141F] rounded-t-[28px] px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-4 max-h-[90dvh] overflow-y-auto"
             >
-              <span className="block w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto" />
               <div className="flex items-center justify-between">
-                <h3 className="font-display text-[17px] font-bold text-slate-900 dark:text-white">Daftar Jadi Talent YUKU</h3>
+                <h3 className="font-display text-[17px] font-bold text-slate-900 dark:text-white">Pendaftaran Partner</h3>
                 <button
                   onClick={() => setShowBecomeTalentModal(false)}
                   aria-label="Tutup"
@@ -5216,221 +5128,17 @@ export default function App() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Nama Lengkap</label>
-                  <input
-                    type="text"
-                    value={newTalentName}
-                    onChange={e => setNewTalentName(e.target.value)}
-                    placeholder="Contoh: Bima Pratama"
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Jenis Layanan</label>
-                  <div className="relative">
-                    <select
-                      value={newTalentCategory}
-                      onChange={e => {
-                        const next = e.target.value as 'companion' | 'professional';
-                        setNewTalentCategory(next);
-                        setNewTalentSubCategory(
-                          next === 'companion'
-                            ? companionCategoryNames[0] || 'Kondangan'
-                            : proCategoryNames[0] || 'Web Developer'
-                        );
-                      }}
-                      className="w-full appearance-none h-11 pl-4 pr-10 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 cursor-pointer"
-                    >
-                      <option value="companion">Teman Berbayar (Per Jam)</option>
-                      <option value="professional">Jasa Profesional (Per Proyek)</option>
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
-                  </div>
-                </div>
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Kelompok / Sub-Kategori</label>
-                  <div className="relative">
-                    <select
-                      value={
-                        (newTalentCategory === 'companion' ? companionCategoryNames : proCategoryNames).includes(
-                          newTalentSubCategory
-                        )
-                          ? newTalentSubCategory
-                          : (newTalentCategory === 'companion' ? companionCategoryNames[0] : proCategoryNames[0]) || ''
-                      }
-                      onChange={e => setNewTalentSubCategory(e.target.value)}
-                      className="w-full appearance-none h-11 pl-4 pr-10 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 cursor-pointer"
-                    >
-                      {(newTalentCategory === 'companion' ? companionCategoryNames : proCategoryNames).map(sub => (
-                        <option key={sub} value={sub}>
-                          {sub}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
-                  </div>
-                </div>
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Peran / Keahlian Utama</label>
-                  <input
-                    type="text"
-                    value={newTalentRole}
-                    onChange={e => setNewTalentRole(e.target.value)}
-                    placeholder="Contoh: Teman Jogging atau Desainer Grafis"
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">NIK (Verifikasi KTP · 16 Digit)</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={16}
-                    value={newTalentNik}
-                    onChange={e => setNewTalentNik(e.target.value.replace(/\D/g, ''))}
-                    placeholder="3271xxxxxxxxxxxx"
-                    className="w-full h-11 px-4 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 tabular-nums"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="min-w-0">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Kota</label>
-                    <div className="relative">
-                      <select
-                        value={newTalentCity}
-                        onChange={e => setNewTalentCity(e.target.value)}
-                        className="w-full min-w-0 max-w-full appearance-none block h-11 pl-3.5 pr-9 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 cursor-pointer truncate"
-                      >
-                        {CITIES.filter(c => c !== 'Semua Kota').map(city => (
-                          <option key={city} value={city}>
-                            {city}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">Tarif (Rp)</label>
-                    <input
-                      type="number"
-                      value={newTalentRate}
-                      onChange={e => setNewTalentRate(e.target.value)}
-                      className="w-full min-w-0 max-w-full block h-11 px-3.5 rounded-2xl bg-[#F3EFFC] dark:bg-[#0B0B12] text-[16px] sm:text-[13.5px] focus:outline-none focus:ring-2 focus:ring-[#661DC9]/50 tabular-nums"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block">Foto Sampul (Opsional)</label>
-                  {newTalentCoverPhoto ? (
-                    <div className="relative h-24 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <SafeImage src={newTalentCoverPhoto} alt="Preview Sampul" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setNewTalentCoverPhoto('')}
-                        aria-label="Hapus foto sampul"
-                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="h-16 rounded-2xl border border-dashed border-[#661DC9]/35 bg-[#F3EFFC]/70 dark:bg-[#0B0B12] flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#661DC9] dark:text-violet-300 cursor-pointer">
-                      <Camera className="w-4 h-4" />
-                      Unggah Foto Sampul Profil
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={e => handlePickUpload(e, setNewTalentCoverPhoto, 960)}
-                      />
-                    </label>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block">Foto Profil (Opsional)</label>
-                    {newTalentPhoto ? (
-                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        <SafeImage src={newTalentPhoto} alt="Preview Profil" className="w-full h-full object-cover object-top" />
-                        <button
-                          type="button"
-                          onClick={() => setNewTalentPhoto('')}
-                          aria-label="Hapus foto profil"
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="h-20 rounded-2xl border border-dashed border-[#661DC9]/35 bg-[#F3EFFC]/70 dark:bg-[#0B0B12] flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#661DC9] dark:text-violet-300 cursor-pointer">
-                        <Camera className="w-4 h-4" />
-                        Unggah Foto
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={e => handlePickUpload(e, setNewTalentPhoto, 640)}
-                        />
-                      </label>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block">Portofolio (Opsional)</label>
-                    {newTalentPortfolioPhoto ? (
-                      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        <SafeImage src={newTalentPortfolioPhoto} alt="Preview Portofolio" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setNewTalentPortfolioPhoto('')}
-                          aria-label="Hapus portofolio"
-                          className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="h-20 rounded-2xl border border-dashed border-[#661DC9]/35 bg-[#F3EFFC]/70 dark:bg-[#0B0B12] flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#661DC9] dark:text-violet-300 cursor-pointer">
-                        <Upload className="w-4 h-4" />
-                        Unggah Karya
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={e => handlePickUpload(e, setNewTalentPortfolioPhoto, 720)}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-                <label className="flex items-start gap-2.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={talentConsent}
-                    onChange={e => setTalentConsent(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 accent-[#661DC9] shrink-0"
-                  />
-                  <span>
-                    Saya berusia <strong>18+</strong> dan berkomitmen memberikan layanan sosial-positif / profesional sesuai aturan YUKU (komisi platform {commissionRate}%).
-                  </span>
-                </label>
-                <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Profil Anda akan otomatis tayang di Beranda dan Jelajah setelah disetujui Admin melalui antrean verifikasi.
+              <div className="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 p-4 space-y-2">
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Pendaftaran sementara belum dibuka.</p>
+                <p className="text-xs leading-relaxed text-amber-900/80 dark:text-amber-100/80">
+                  YUKU sedang menyiapkan pengiriman KYC yang aman ke server. Jangan masukkan atau kirim NIK dan foto identitas sebelum proses verifikasi terenkripsi tersedia.
                 </p>
               </div>
               <button
-                onClick={() => {
-                  if (!talentConsent) {
-                    showToast('Centang pernyataan usia 18+ dan etika layanan terlebih dahulu.', 'error');
-                    return;
-                  }
-                  handleSubmitNewTalent();
-                }}
-                className="w-full h-12 rounded-full bg-[#661DC9] hover:bg-[#5213B0] text-white text-[14px] font-bold cursor-pointer"
+                onClick={() => setShowBecomeTalentModal(false)}
+                className="w-full h-12 rounded-full bg-[#661DC9] text-white text-sm font-bold cursor-pointer"
               >
-                Kirim untuk Verifikasi
+                Mengerti
               </button>
             </div>
           </div>
