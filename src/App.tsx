@@ -532,7 +532,7 @@ export default function App() {
     const loadCompanyAccounts = async () => {
       const { data, error } = await client
         .from('company_payment_accounts')
-        .select('id, account_type, label, account_number, account_name, active, note')
+        .select('id, account_type, label, account_number, account_name, qris_object_path, active, note')
         .order('created_at', { ascending: true });
       if (cancelled) return;
       if (error) {
@@ -2996,15 +2996,35 @@ export default function App() {
                     showToast(`Pengajuan Top Up ${req.id} ditolak.`, 'info');
                   }}
                   onSaveCompanyAccount={async acc => {
-                    if (!supabase) {
+                    const client = supabase;
+                    if (!client) {
                       showToast('Supabase belum dikonfigurasi.', 'error');
                       return;
                     }
-                    if (acc.type === 'qris' || acc.qrisImage) {
-                      showToast('Penyimpanan QRIS menunggu integrasi Storage privat. Rekening bank/e-wallet bisa disimpan.', 'error');
-                      return;
+                    const qrisPath = acc.type === 'qris' && acc.qrisImage
+                      ? `${acc.id}/qris-image`
+                      : null;
+                    if (acc.qrisImage?.startsWith('data:image/')) {
+                      try {
+                        const imageResponse = await fetch(acc.qrisImage);
+                        const imageBlob = await imageResponse.blob();
+                        const { error: uploadError } = await client.storage
+                          .from('company-payment-assets')
+                          .upload(qrisPath!, imageBlob, {
+                            upsert: true,
+                            contentType: imageBlob.type,
+                            cacheControl: '3600'
+                          });
+                        if (uploadError) {
+                          showToast('QRIS gagal diunggah. Pastikan akun memiliki role super_admin.', 'error');
+                          return;
+                        }
+                      } catch {
+                        showToast('File QRIS tidak dapat diproses.', 'error');
+                        return;
+                      }
                     }
-                    const { data, error } = await supabase
+                    const { data, error } = await client
                       .from('company_payment_accounts')
                       .upsert({
                         id: acc.id,
@@ -3012,11 +3032,12 @@ export default function App() {
                         label: acc.label,
                         account_number: acc.accountNumber,
                         account_name: acc.accountName,
+                        qris_object_path: qrisPath,
                         active: acc.active,
                         note: acc.note || '',
                         updated_at: new Date().toISOString()
                       }, { onConflict: 'id' })
-                      .select('id, account_type, label, account_number, account_name, active, note')
+                      .select('id, account_type, label, account_number, account_name, qris_object_path, active, note')
                       .single();
                     if (error || !data) {
                       showToast(error?.message || 'Rekening gagal disimpan. Pastikan akun memiliki role super_admin di Supabase.', 'error');
@@ -3028,6 +3049,7 @@ export default function App() {
                       label: data.label,
                       accountNumber: data.account_number,
                       accountName: data.account_name,
+                      qrisImage: data.qris_object_path ? client.storage.from('company-payment-assets').getPublicUrl(data.qris_object_path).data.publicUrl : undefined,
                       active: data.active,
                       note: data.note || ''
                     };
@@ -3047,8 +3069,16 @@ export default function App() {
                       showToast('Supabase belum dikonfigurasi.', 'error');
                       return;
                     }
+                    const client = supabase;
+                    if (!client) {
+                      showToast('Supabase belum dikonfigurasi.', 'error');
+                      return;
+                    }
                     const target = companyAccounts.find(a => a.id === id);
-                    const { error } = await supabase
+                    if (target?.qrisImage) {
+                      await client.storage.from('company-payment-assets').remove([`${id}/qris-image`]);
+                    }
+                    const { error } = await client
                       .from('company_payment_accounts')
                       .delete()
                       .eq('id', id);
