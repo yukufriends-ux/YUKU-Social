@@ -5729,7 +5729,7 @@ export default function App() {
               showToast('Sesi login tidak valid. Silakan masuk kembali.', 'error');
               return;
             }
-            const { error: saveError } = await supabase
+            const { data: savedProfile, error: saveError } = await supabase
               .from('profiles')
               .update({
                 full_name: next.name.trim(),
@@ -5737,9 +5737,14 @@ export default function App() {
                 city: next.city || null,
                 avatar_url: next.avatar || null
               })
-              .eq('id', authData.user.id);
-            if (saveError) {
-              showToast('Gagal menyimpan profil ke server: ' + saveError.message, 'error');
+              .eq('id', authData.user.id)
+              .select('id')
+              .maybeSingle();
+            if (saveError || !savedProfile) {
+              showToast(
+                'Gagal menyimpan profil ke server: ' + (saveError?.message || 'baris profil tidak ditemukan'),
+                'error'
+              );
               return;
             }
             setUserProfile(prev => ({
