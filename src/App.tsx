@@ -699,6 +699,12 @@ export default function App() {
   const [showKycModal, setShowKycModal] = useState(false);
   const [showBecomeTalentModal, setShowBecomeTalentModal] = useState(false);
   const [kycCity, setKycCity] = useState(persisted.userProfile?.city || 'Jakarta Selatan');
+  const [kycLegalName, setKycLegalName] = useState('');
+  const [kycNik, setKycNik] = useState('');
+  const [kycKtpFile, setKycKtpFile] = useState<File | null>(null);
+  const [kycSelfieFile, setKycSelfieFile] = useState<File | null>(null);
+  const [kycSubmitting, setKycSubmitting] = useState(false);
+  const [myKycStatus, setMyKycStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
 
   // Extra Management & Safety Sheets
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -726,6 +732,36 @@ export default function App() {
     const label = brandAppearance.brandName?.trim() || 'YUKU';
     document.title = `${label} — Teman Aktivitas & Jasa Profesional`;
   }, [brandAppearance]);
+
+  // Load the signed-in user's latest KYC status; RLS limits this to their own row.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !userProfile.isLoggedIn) {
+      setMyKycStatus(null);
+      return;
+    }
+    let cancelled = false;
+    const loadMyKycStatus = async () => {
+      const { data: userResult } = await client.auth.getUser();
+      const userId = userResult.user?.id;
+      if (!userId) return;
+      const { data, error } = await client
+        .from('kyc_submissions')
+        .select('status')
+        .eq('user_id', userId)
+        .order('submitted_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.error('Gagal memuat status KYC:', error.message);
+        return;
+      }
+      setMyKycStatus(data?.status === 'pending' || data?.status === 'approved' || data?.status === 'rejected' ? data.status : null);
+    };
+    void loadMyKycStatus();
+    return () => { cancelled = true; };
+  }, [userProfile.isLoggedIn]);
 
   // Clear any pending reply timers on unmount
   useEffect(() => {
@@ -898,12 +934,10 @@ export default function App() {
     [orders, mapTargetOrderId]
   );
 
-  const latestUserKyc = useMemo(() => {
-    const normalizedName = userProfile.name.trim().toLowerCase();
-    return kycQueue.find(
-      k => !k.talentId && k.role === 'Pengguna VIP' && k.name.trim().toLowerCase() === normalizedName
-    );
-  }, [kycQueue, userProfile.name]);
+  const latestUserKyc = useMemo(
+    () => (myKycStatus ? { status: myKycStatus } : null),
+    [myKycStatus]
+  );
 
   const pendingTalentCount = useMemo(
     () => kycQueue.filter(k => Boolean(k.talentId) && k.status === 'pending').length,
@@ -5014,14 +5048,135 @@ export default function App() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-                Pengajuan verifikasi identitas sementara belum tersedia. Jangan masukkan NIK atau unggah foto KTP/selfie sampai pengiriman dan penyimpanan KYC terenkripsi di server aktif.
-              </div>
+              {myKycStatus === 'pending' && (
+                <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+                  Pengajuan KYC kamu sedang menunggu pemeriksaan Super Admin.
+                </div>
+              )}
+              {myKycStatus === 'approved' && (
+                <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
+                  Identitas kamu sudah terverifikasi. Profil Partner tetap memerlukan pengaturan publikasi terpisah.
+                </div>
+              )}
+              {(myKycStatus === null || myKycStatus === 'rejected') && (
+                <div className="space-y-3">
+                  {myKycStatus === 'rejected' && (
+                    <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-200">
+                      Pengajuan sebelumnya ditolak. Periksa kembali data dan dokumen sebelum mengirim ulang.
+                    </div>
+                  )}
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Nama lengkap sesuai KTP</span>
+                    <input
+                      value={kycLegalName}
+                      onChange={e => setKycLegalName(e.target.value)}
+                      autoComplete="name"
+                      maxLength={120}
+                      className="w-full h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/20 px-3 text-sm text-slate-900 dark:text-white"
+                      placeholder="Nama sesuai KTP"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">NIK (16 digit)</span>
+                    <input
+                      value={kycNik}
+                      onChange={e => setKycNik(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={16}
+                      className="w-full h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/20 px-3 text-sm text-slate-900 dark:text-white"
+                      placeholder="Masukkan 16 digit NIK"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Foto KTP</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={e => setKycKtpFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-slate-600 dark:text-slate-300"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Foto selfie</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={e => setKycSelfieFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-slate-600 dark:text-slate-300"
+                    />
+                  </label>
+                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    Dokumen disimpan di bucket privat. NIK dienkripsi di server dan tidak ditampilkan di panel admin. Gunakan foto milik sendiri; maksimum 10 MB per file.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={kycSubmitting}
+                    onClick={async () => {
+                      if (!supabase) {
+                        showToast('Koneksi Supabase belum tersedia.', 'error');
+                        return;
+                      }
+                      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                      if (kycLegalName.trim().length < 2 || !/^[0-9]{16}$/.test(kycNik)) {
+                        showToast('Nama lengkap dan NIK 16 digit wajib diisi.', 'error');
+                        return;
+                      }
+                      if (!kycKtpFile || !kycSelfieFile) {
+                        showToast('Foto KTP dan selfie wajib dipilih.', 'error');
+                        return;
+                      }
+                      if ([kycKtpFile, kycSelfieFile].some(file => !allowedTypes.includes(file.type) || file.size > 10 * 1024 * 1024)) {
+                        showToast('Gunakan foto JPG, PNG, atau WebP maksimal 10 MB per file.', 'error');
+                        return;
+                      }
+                      setKycSubmitting(true);
+                      try {
+                        const { data: authData, error: authError } = await supabase.auth.getUser();
+                        if (authError || !authData.user) throw new Error('Sesi login tidak valid. Silakan login ulang.');
+                        const userId = authData.user.id;
+                        const submissionId = crypto.randomUUID();
+                        const folder = `${userId}/${submissionId}`;
+                        const extension = (file: File) => file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+                        const ktpPath = `${folder}/ktp.${extension(kycKtpFile)}`;
+                        const selfiePath = `${folder}/selfie.${extension(kycSelfieFile)}`;
+                        const [ktpUpload, selfieUpload] = await Promise.all([
+                          supabase.storage.from('yuku-kyc-private').upload(ktpPath, kycKtpFile, { contentType: kycKtpFile.type, upsert: false }),
+                          supabase.storage.from('yuku-kyc-private').upload(selfiePath, kycSelfieFile, { contentType: kycSelfieFile.type, upsert: false })
+                        ]);
+                        if (ktpUpload.error) throw ktpUpload.error;
+                        if (selfieUpload.error) throw selfieUpload.error;
+                        const { error: submitError } = await supabase.rpc('submit_kyc', {
+                          p_submission_id: submissionId,
+                          p_legal_name: kycLegalName.trim(),
+                          p_nik: kycNik,
+                          p_ktp_object_path: ktpPath,
+                          p_selfie_object_path: selfiePath
+                        });
+                        if (submitError) throw submitError;
+                        setMyKycStatus('pending');
+                        setKycNik('');
+                        setKycKtpFile(null);
+                        setKycSelfieFile(null);
+                        setShowKycModal(false);
+                        showToast('Pengajuan KYC berhasil dikirim dan menunggu pemeriksaan.');
+                      } catch (error) {
+                        showToast(error instanceof Error ? error.message : 'Pengajuan KYC gagal dikirim.', 'error');
+                      } finally {
+                        setKycSubmitting(false);
+                      }
+                    }}
+                    className="w-full h-12 rounded-full bg-[#661DC9] hover:bg-[#5213B0] text-white text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {kycSubmitting ? 'Mengirim KYC…' : 'Kirim Pengajuan KYC'}
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => setShowKycModal(false)}
-                className="w-full h-12 rounded-full bg-[#661DC9] hover:bg-[#5213B0] text-white text-[14px] font-bold cursor-pointer"
+                className="w-full h-11 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[13px] font-semibold cursor-pointer"
               >
-                Mengerti
+                Tutup
               </button>
             </div>
           </div>
