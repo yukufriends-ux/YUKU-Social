@@ -1385,7 +1385,7 @@ export default function App() {
     showToast('Akun dan seluruh data lokal berhasil dihapus.', 'info');
   };
 
-  // The current App still uses localStorage-backed demo state for core workflows.
+  // Core workflows still have transient client-side state and are not production-ready.
   // Fail closed on production builds until authentication, API, wallet and KYC
   // operations have all been migrated to trusted server-side services.
   if (import.meta.env.PROD && import.meta.env.VITE_YUKU_PRODUCTION_UNLOCK !== 'verified') {
