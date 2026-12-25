@@ -1680,12 +1680,14 @@ export default function App() {
             showToast(error instanceof Error ? error.message : 'Gagal masuk. Periksa email dan kata sandi.', 'error');
           }
         }}
-        onRegister={async ({ name, email, password, phone, city, roleIntent }) => {
+        onRegister={async ({ name, email, password, phone, city, roleIntent, consent }) => {
           try {
             const { user, session } = await signUpWithPassword(email, password, {
               full_name: name,
               phone,
-              city
+              city,
+              is_adult_confirmed: consent,
+              policy_version: CURRENT_POLICY_VERSION
             });
             if (!session || !user) {
               showToast('Akun dibuat. Silakan verifikasi email sebelum masuk.', 'info');
