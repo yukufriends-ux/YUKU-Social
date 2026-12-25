@@ -417,7 +417,7 @@ export function AdminPanel({
               Antrean Verifikasi KYC ({pendingKycCount})
             </div>
             {kycQueue.length === 0 ? (
-              <div className="p-4 text-xs leading-relaxed text-amber-700 dark:text-amber-300">Antrean KYC belum terhubung ke data Supabase. Pengajuan belum dapat ditampilkan atau diputuskan dari panel ini.</div>
+              <div className="p-4 text-xs leading-relaxed text-amber-700 dark:text-amber-300">Belum ada pengajuan KYC masuk dari pengguna.</div>
             ) : (
               kycQueue.map(item => (
                 <div key={item.id} className="p-4 space-y-2.5 text-[13px]">
