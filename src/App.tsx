@@ -169,12 +169,12 @@ interface PersistedState {
 }
 
 const DEFAULT_USER: UserProfile = {
-  name: 'Alexandria',
-  email: 'nexuscore.app@gmail.com',
-  phone: '081234567890',
+  name: '',
+  email: '',
+  phone: '',
   city: 'Jakarta',
   avatar: '',
-  isLoggedIn: true
+  isLoggedIn: false
 };
 
 const DEFAULT_PARTNER_PROFILE: PartnerServiceProfile = {
@@ -1475,10 +1475,9 @@ export default function App() {
           <div className="text-amber-300 text-xs font-bold tracking-[0.2em] uppercase">YUKU · Production Lock</div>
           <h1 className="text-2xl font-bold">Aplikasi belum siap menerima pengguna publik</h1>
           <p className="text-sm leading-6 text-slate-300">
-            Versi ini masih menggunakan alur demo di browser. Login, booking, wallet,
-            top up, escrow, KYC, dan dashboard belum seluruhnya terhubung ke backend
-            yang tervalidasi. Akses produksi dikunci untuk mencegah transaksi atau
-            data pribadi diproses secara keliru.
+            Login dan fitur inti belum seluruhnya terhubung serta tervalidasi di backend.
+            Booking, pembayaran, wallet, escrow, KYC, dan dashboard belum siap untuk
+            pengguna publik. Akses produksi tetap dikunci demi melindungi data dan dana pengguna.
           </p>
           <p className="text-xs text-slate-400">
             Buka aplikasi melalui lingkungan pengembangan untuk pratinjau. Jangan
@@ -1572,7 +1571,7 @@ export default function App() {
       <div className="min-h-[100dvh] bg-[#EDE9FE] dark:bg-[#05050A] text-slate-900 dark:text-slate-100 antialiased selection:bg-[#661DC9] selection:text-white transition-colors duration-200 flex flex-col items-center">
       <div className="w-full max-w-[430px] mx-auto px-3 pt-2">
         <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-[11px] leading-4 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-200">
-          <strong>MODE DEMO:</strong> data, login, booking, wallet, top up, escrow, dan penarikan pada versi ini belum merupakan transaksi nyata.
+          <strong>TRANSAKSI BELUM AKTIF:</strong> booking, pembayaran, wallet, escrow, dan penarikan belum terhubung penuh ke backend dan belum boleh digunakan untuk transaksi nyata.
         </div>
       </div>
       {/* ================= NATIVE MOBILE APP SHELL ================= */}
