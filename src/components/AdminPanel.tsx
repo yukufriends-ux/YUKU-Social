@@ -133,6 +133,8 @@ export function AdminPanel({
   posts,
   reports,
   auditLog,
+  onApproveKyc,
+  onRejectKyc,
   onReleaseEscrow,
   onRefundEscrow,
   onApproveWithdrawal,
@@ -451,9 +453,22 @@ export function AdminPanel({
                     </div>
                   )}
                   {item.status === 'pending' && (
-                    <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
-                      Keputusan dinonaktifkan sampai pemeriksaan KYC dan pencatatan audit berjalan melalui backend.
-                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onApproveKyc(item)}
+                        className="flex-1 h-9 rounded-full bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Setujui
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRejectKyc(item)}
+                        className="px-4 h-9 rounded-full bg-[#F3EFFC] dark:bg-white/10 text-rose-600 dark:text-rose-400 text-xs font-semibold cursor-pointer"
+                      >
+                        Tolak
+                      </button>
+                    </div>
                   )}
                 </div>
               ))
