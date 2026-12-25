@@ -1184,6 +1184,14 @@ export default function App() {
 
   const handleConfirmBooking = () => {
     if (!selectedTalent) return;
+    // Never create a local-only booking or pretend wallet funds are held in escrow.
+    // This flow stays blocked until partner/service data and server-side payment
+    // authorization are connected and verified end to end.
+    showToast(
+      'Booking nyata belum tersedia. Pembayaran dan escrow belum terhubung ke server.',
+      'error'
+    );
+    return;
     if (!bookingDate || bookingDate < getTodayIsoDate()) {
       showToast('Pilih tanggal hari ini atau setelahnya.', 'error');
       return;
