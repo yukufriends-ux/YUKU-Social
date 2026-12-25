@@ -131,6 +131,7 @@ interface UserProfile {
   emergencyContact?: EmergencyContact;
   policyVersion?: string;
   policyAcceptedAt?: string;
+  isAdultConfirmed?: boolean;
   isLoggedIn: boolean;
 }
 
@@ -408,7 +409,7 @@ export default function App() {
     const loadProfile = async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('full_name, phone, city, avatar_url, policy_version, policy_accepted_at')
+        .select('full_name, phone, city, avatar_url, is_adult_confirmed, policy_version, policy_accepted_at')
         .eq('id', authUserId)
         .maybeSingle();
       if (cancelled) return;
@@ -423,8 +424,9 @@ export default function App() {
         phone: data.phone || prev.phone,
         city: data.city || prev.city,
         avatar: data.avatar_url || prev.avatar,
-        policyVersion: data.policy_version || prev.policyVersion,
-        policyAcceptedAt: data.policy_accepted_at || prev.policyAcceptedAt,
+        isAdultConfirmed: data.is_adult_confirmed,
+        policyVersion: data.policy_version || undefined,
+        policyAcceptedAt: data.policy_accepted_at || undefined,
         isLoggedIn: true
       }));
       if (data.full_name) setAuthName(data.full_name);
@@ -1671,8 +1673,6 @@ export default function App() {
               email: user.email || email,
               phone: metadata.phone || prev.phone,
               city: metadata.city || prev.city,
-              policyVersion: CURRENT_POLICY_VERSION,
-              policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
               isLoggedIn: true
             }));
             showToast(`Selamat datang kembali, ${signedInName}!`);
@@ -1702,8 +1702,7 @@ export default function App() {
               email: user.email || email,
               phone,
               city,
-              policyVersion: CURRENT_POLICY_VERSION,
-              policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
+              isAdultConfirmed: consent,
               isLoggedIn: true
             }));
             if (roleIntent === 'partner') {
