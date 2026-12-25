@@ -1,7 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+// The URL and publishable key are public client configuration (never use service_role here).
+// Environment values may override these defaults for isolated deployments.
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || 'https://txvqakqcusvgwftnrxkd.supabase.co';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || 'sb_publishable_TJKn_s_rfAmY7bS6HU1TXQ_rUajtqjX';
 
 /**
  * Public browser client only. Never place a service-role key in VITE_* variables.
