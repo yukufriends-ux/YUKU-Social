@@ -11,7 +11,7 @@ export async function signInWithPassword(email: string, password: string) {
 export async function signUpWithPassword(
   email: string,
   password: string,
-  metadata: { full_name: string; phone?: string; city?: string },
+  metadata: { full_name: string; phone?: string; city?: string; is_adult_confirmed: boolean; policy_version: string },
 ) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signUp({
