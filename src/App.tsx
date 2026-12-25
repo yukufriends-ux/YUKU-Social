@@ -67,7 +67,7 @@ import {
   DeleteAccountSheet
 } from './components/ExtraSheets';
 import { SosSheet, DisputeSheet } from './components/SafetyAndLegalSheets';
-import { AdminPanel, AdminPinModal } from './components/AdminPanel';
+import { AdminPanel } from './components/AdminPanel';
 import { MerchantPortal } from './components/MerchantPortal';
 import { TopUpSheet } from './components/TopUpSheet';
 import { AuthScreen } from './components/AuthScreen';
@@ -151,7 +151,6 @@ interface PersistedState {
   blockedTalentIds?: string[];
   reports?: UserReport[];
   commissionRate?: number;
-  adminPin?: string;
   adminAuditLog?: AdminAuditEntry[];
   adminStaff?: AdminStaffAccount[];
   brandAppearance?: BrandAppearance;
@@ -424,7 +423,6 @@ export default function App() {
   const [blockedTalentIds, setBlockedTalentIds] = useState<string[]>(persisted.blockedTalentIds ?? []);
   const [reports, setReports] = useState<UserReport[]>(persisted.reports ?? []);
   const [commissionRate, setCommissionRate] = useState<number>(persisted.commissionRate ?? 10);
-  const [adminPin, setAdminPin] = useState<string>(persisted.adminPin ?? '2026');
   const [adminAuditLog, setAdminAuditLog] = useState<AdminAuditEntry[]>(persisted.adminAuditLog ?? []);
   const [adminStaff, setAdminStaff] = useState<AdminStaffAccount[]>(persisted.adminStaff ?? []);
   const [brandAppearance, setBrandAppearance] = useState<BrandAppearance>(persisted.brandAppearance ?? {});
@@ -434,7 +432,6 @@ export default function App() {
   const [merchants, setMerchants] = useState<MerchantPartner[]>([]);
   const activeMerchants = useMemo(() => merchants.filter(m => m.active), [merchants]);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
-  const [showAdminPinModal, setShowAdminPinModal] = useState(false);
   const [companyAccounts, setCompanyAccounts] = useState<CompanyPaymentAccount[]>([]);
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>(persisted.topUpRequests ?? []);
 
@@ -569,7 +566,6 @@ export default function App() {
         blockedTalentIds,
         reports,
         commissionRate,
-        adminPin,
         adminAuditLog,
         adminStaff,
         brandAppearance,
@@ -606,7 +602,6 @@ export default function App() {
     blockedTalentIds,
     reports,
     commissionRate,
-    adminPin,
     adminAuditLog,
     adminStaff,
     brandAppearance,
@@ -4086,11 +4081,39 @@ export default function App() {
                       </button>
                       <button
                         onClick={() => {
-                          if (adminSession) {
+                          void (async () => {
+                            if (!supabase) {
+                              showToast('Supabase belum dikonfigurasi. Panel admin dikunci.', 'error');
+                              return;
+                            }
+                            const { data: { user }, error: userError } = await supabase.auth.getUser();
+                            if (userError || !user) {
+                              showToast('Silakan login terlebih dahulu.', 'error');
+                              return;
+                            }
+                            const { data: roles, error: roleError } = await supabase
+                              .from('user_roles')
+                              .select('role')
+                              .eq('user_id', user.id)
+                              .eq('role', 'super_admin');
+                            if (roleError) {
+                              showToast('Gagal memverifikasi hak akses admin. Coba lagi.', 'error');
+                              return;
+                            }
+                            if (!roles || roles.length === 0) {
+                              setAdminSession(null);
+                              setAppMode('user');
+                              showToast('Akses ditolak. Akun ini tidak memiliki role Super Admin.', 'error');
+                              return;
+                            }
+                            setAdminSession({
+                              role: 'superadmin',
+                              name: user.email || 'Super Admin',
+                              permissions: 'all'
+                            });
                             setAppMode('admin');
-                          } else {
-                            setShowAdminPinModal(true);
-                          }
+                            showToast('Hak akses Super Admin terverifikasi.');
+                          })();
                         }}
                         className="w-full px-4 min-h-[52px] flex items-center justify-between gap-2 text-slate-800 dark:text-slate-200 active:bg-slate-50 dark:active:bg-white/5 cursor-pointer"
                       >
@@ -5770,19 +5793,6 @@ export default function App() {
           hasBlockingOrders={blockingOrdersCount > 0}
           blockingCount={blockingOrdersCount}
           onConfirmDelete={handleConfirmDeleteAccount}
-        />
-        <AdminPinModal
-          open={showAdminPinModal}
-          expectedPin={adminPin}
-          staffList={adminStaff}
-          onClose={() => setShowAdminPinModal(false)}
-          onError={msg => showToast(msg, 'error')}
-          onSuccess={session => {
-            setAdminSession(session);
-            setShowAdminPinModal(false);
-            setAppMode('admin');
-            showToast(`Masuk sebagai ${session.name}.`);
-          }}
         />
         <SosSheet
           order={sosOrder}
