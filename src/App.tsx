@@ -405,15 +405,15 @@ export default function App() {
   }, []);
 
   // Start with empty live-data collections; Supabase-backed loaders populate these after authentication.
-  const [talents, setTalents] = useState<Talent[]>(persisted.talents ?? []);
-  const [posts, setPosts] = useState<CommunityPost[]>(persisted.posts ?? []);
-  const [orders, setOrders] = useState<Order[]>(persisted.orders ?? []);
-  const [favorites, setFavorites] = useState<string[]>(persisted.favorites ?? []);
-  const [walletBalance, setWalletBalance] = useState<number>(persisted.walletBalance ?? 0);
-  const [yukuPoints, setYukuPoints] = useState<number>(persisted.yukuPoints ?? 0);
-  const [walletHistory, setWalletHistory] = useState<WalletTransaction[]>(persisted.walletHistory ?? []);
-  const [kycQueue, setKycQueue] = useState<PendingKycItem[]>(persisted.kycQueue ?? []);
-  const [incomingOrders, setIncomingOrders] = useState<IncomingPartnerOrder[]>(persisted.incomingOrders ?? []);
+  const [talents, setTalents] = useState<Talent[]>([]);
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [yukuPoints, setYukuPoints] = useState<number>(0);
+  const [walletHistory, setWalletHistory] = useState<WalletTransaction[]>([]);
+  const [kycQueue, setKycQueue] = useState<PendingKycItem[]>([]);
+  const [incomingOrders, setIncomingOrders] = useState<IncomingPartnerOrder[]>([]);
   const [partnerAcceptingOrders, setPartnerAcceptingOrders] = useState<boolean>(
     persisted.partnerAcceptingOrders ?? true
   );
@@ -434,40 +434,18 @@ export default function App() {
   const [adminStaff, setAdminStaff] = useState<AdminStaffAccount[]>(persisted.adminStaff ?? []);
   const [brandAppearance, setBrandAppearance] = useState<BrandAppearance>(persisted.brandAppearance ?? {});
   const [homeBanner, setHomeBanner] = useState<HomeBannerConfig>(persisted.homeBanner ?? {});
-  const [promoVouchers, setPromoVouchers] = useState<PromoVoucher[]>(
-    persisted.promoVouchers !== undefined ? persisted.promoVouchers : DEFAULT_PROMO_VOUCHERS
-  );
-  const [serviceCategories, setServiceCategories] = useState<ServiceCategoryItem[]>(
-    persisted.serviceCategories && persisted.serviceCategories.length > 0
-      ? persisted.serviceCategories
-      : DEFAULT_SERVICE_CATEGORIES
-  );
-  const [merchants, setMerchants] = useState<MerchantPartner[]>(() => {
-    if (!persisted.merchants || persisted.merchants.length === 0) {
-      return DEFAULT_MERCHANTS;
-    }
-    if ((persisted.merchantsVersion ?? 1) < 2) {
-      const existingIds = new Set(persisted.merchants.map(m => m.id));
-      const additions = DEFAULT_MERCHANTS.filter(m => !existingIds.has(m.id));
-      return [...persisted.merchants, ...additions];
-    }
-    return persisted.merchants;
-  });
+  const [promoVouchers, setPromoVouchers] = useState<PromoVoucher[]>([]);
+  const [serviceCategories, setServiceCategories] = useState<ServiceCategoryItem[]>([]);
+  const [merchants, setMerchants] = useState<MerchantPartner[]>([]);
   const activeMerchants = useMemo(() => merchants.filter(m => m.active), [merchants]);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
   const [showAdminPinModal, setShowAdminPinModal] = useState(false);
-  const [companyAccounts, setCompanyAccounts] = useState<CompanyPaymentAccount[]>(
-    persisted.companyAccounts && persisted.companyAccounts.length > 0
-      ? persisted.companyAccounts
-      : DEFAULT_COMPANY_ACCOUNTS
-  );
+  const [companyAccounts, setCompanyAccounts] = useState<CompanyPaymentAccount[]>([]);
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>(persisted.topUpRequests ?? []);
 
   // Notifications
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<AppNotification[]>(
-    persisted.notifications !== undefined ? persisted.notifications : DEFAULT_NOTIFICATIONS
-  );
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
   // Community composer
