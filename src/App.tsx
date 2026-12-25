@@ -546,6 +546,7 @@ export default function App() {
         label: row.label,
         accountNumber: row.account_number,
         accountName: row.account_name,
+        qrisImage: row.qris_object_path ? client.storage.from('company-payment-assets').getPublicUrl(row.qris_object_path).data.publicUrl : undefined,
         active: row.active,
         note: row.note || ''
       })));
@@ -3053,6 +3054,9 @@ export default function App() {
                       active: data.active,
                       note: data.note || ''
                     };
+                    if (!qrisPath) {
+                      await client.storage.from('company-payment-assets').remove([`${acc.id}/qris-image`]);
+                    }
                     setCompanyAccounts(prev => {
                       const exists = prev.some(item => item.id === saved.id);
                       return exists ? prev.map(item => (item.id === saved.id ? saved : item)) : [...prev, saved];
@@ -3065,10 +3069,6 @@ export default function App() {
                     showToast(`${saved.label} tersimpan di Supabase.`);
                   }}
                   onDeleteCompanyAccount={async id => {
-                    if (!supabase) {
-                      showToast('Supabase belum dikonfigurasi.', 'error');
-                      return;
-                    }
                     const client = supabase;
                     if (!client) {
                       showToast('Supabase belum dikonfigurasi.', 'error');
