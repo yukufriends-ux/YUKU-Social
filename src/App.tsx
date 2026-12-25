@@ -3106,32 +3106,8 @@ export default function App() {
                   reports={reports}
                   auditLog={adminAuditLog}
                   onError={msg => showToast(msg, 'error')}
-                  onApproveTopUp={req => {
-                    if (req.status !== 'pending') return;
-                    setTopUpRequests(prev =>
-                      prev.map(r => (r.id === req.id ? { ...r, status: 'approved' } : r))
-                    );
-                    setWalletBalance(prev => prev + req.amount);
-                    setWalletHistory(prev => [
-                      {
-                        id: makeId('TX'),
-                        title: `Top Up YUKU Pay (${req.methodLabel})`,
-                        type: 'topup',
-                        amount: req.amount,
-                        date: 'Hari Ini'
-                      },
-                      ...prev
-                    ]);
-                    logAdminAction(
-                      'topup',
-                      'Top Up Diverifikasi',
-                      `${req.id} · ${req.userName} · Rp ${req.amount.toLocaleString('id-ID')} via ${req.methodLabel}.`
-                    );
-                    pushNotification(
-                      'Saldo Top Up Masuk',
-                      `Top Up ${req.id} sebesar Rp ${req.amount.toLocaleString('id-ID')} disetujui.`
-                    );
-                    showToast(`Top Up ${req.id} disetujui. Saldo Rp ${req.amount.toLocaleString('id-ID')} masuk.`);
+                  onApproveTopUp={_req => {
+                    showToast('Verifikasi top up belum tersedia: gateway dan mutasi bank belum terhubung.', 'error');
                   }}
                   onRejectTopUp={req => {
                     setTopUpRequests(prev =>
@@ -3195,47 +3171,17 @@ export default function App() {
                     pushNotification('Verifikasi KYC Ditolak', `Pengajuan ${item.name} belum lolos verifikasi.`);
                     showToast(`KYC ${item.name} ditolak.`, 'info');
                   }}
-                  onReleaseEscrow={order => {
-                    releaseEscrowToPartner(order);
-                    logAdminAction(
-                      'escrow',
-                      'Escrow Dilepas ke Partner',
-                      `${order.id} · ${order.talentName} (${100 - commissionRate}% bersih).`
-                    );
-                    pushNotification('Escrow Dilepas', `Dana pesanan ${order.id} telah diteruskan ke ${order.talentName}.`);
-                    showToast(`Dana ${order.id} (${100 - commissionRate}% bersih) diteruskan ke Partner.`);
+                  onReleaseEscrow={_order => {
+                    showToast('Escrow belum aktif: dana booking belum ditahan oleh payment gateway.', 'error');
                   }}
-                  onRefundEscrow={order => {
-                    refundOrderToUser(order, order.totalPrice, 'Refund Keputusan Admin');
-                    logAdminAction(
-                      'escrow',
-                      'Refund Penuh ke Pengguna',
-                      `${order.id} · Rp ${order.totalPrice.toLocaleString('id-ID')}.`
-                    );
-                    pushNotification('Refund Dana Masuk', `Rp ${order.totalPrice.toLocaleString('id-ID')} dari ${order.id} dikembalikan ke YUKU Pay.`);
-                    showToast(`Dana ${order.id} dikembalikan 100% ke Pengguna.`, 'info');
+                  onRefundEscrow={_order => {
+                    showToast('Refund belum tersedia: belum ada transaksi pembayaran nyata untuk dikembalikan.', 'error');
                   }}
-                  onApproveWithdrawal={item => {
-                    setPartnerWithdrawals(prev =>
-                      prev.map(w => (w.id === item.id ? { ...w, status: 'selesai' } : w))
-                    );
-                    logAdminAction(
-                      'payout',
-                      'Penarikan Partner Selesai',
-                      `${item.id} · Rp ${item.amount.toLocaleString('id-ID')} ke ${item.method}.`
-                    );
-                    showToast(`Penarikan ${item.id} ditandai sudah ditransfer.`);
+                  onApproveWithdrawal={_item => {
+                    showToast('Pencairan belum aktif: rekening payout dan penyedia transfer belum terhubung.', 'error');
                   }}
-                  onRejectWithdrawal={item => {
-                    setPartnerWithdrawals(prev =>
-                      prev.map(w => (w.id === item.id ? { ...w, status: 'ditolak' } : w))
-                    );
-                    logAdminAction(
-                      'payout',
-                      'Penarikan Partner Ditolak',
-                      `${item.id} · Dana Rp ${item.amount.toLocaleString('id-ID')} dikembalikan ke saldo Partner.`
-                    );
-                    showToast(`Penarikan ${item.id} ditolak & saldo dikembalikan.`, 'info');
+                  onRejectWithdrawal={_item => {
+                    showToast('Penolakan pencairan belum tersedia karena saldo dan payout masih mode demo.', 'error');
                   }}
                   onToggleSuspendTalent={talent => {
                     const nextSuspended = !talent.suspended;
@@ -5339,29 +5285,8 @@ export default function App() {
           initialAmount={topUpAmount}
           onCopy={(text, label) => copyText(text, label)}
           onError={msg => showToast(msg, 'error')}
-          onSubmitRequest={({ amount, uniqueCode, totalTransfer, account, proofPhoto, senderNote }) => {
-            const newReq: TopUpRequest = {
-              id: makeId('TOP'),
-              userName: userProfile.name || 'Pengguna YUKU',
-              userEmail: userProfile.email || '',
-              amount,
-              uniqueCode,
-              totalTransfer,
-              methodLabel: account.label,
-              accountSnapshot: `${account.label} · ${account.accountNumber} a.n. ${account.accountName}`,
-              proofPhoto,
-              senderNote: senderNote || undefined,
-              status: 'pending',
-              createdAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`
-            };
-            setTopUpAmount(amount);
-            setTopUpRequests(prev => [newReq, ...prev]);
-            setShowTopUpModal(false);
-            pushNotification(
-              'Pengajuan Top Up Dikirim',
-              `${newReq.id} sebesar Rp ${amount.toLocaleString('id-ID')} via ${account.label} menunggu verifikasi Admin.`
-            );
-            showToast('Bukti transfer dikirim! Saldo masuk setelah diverifikasi Admin.');
+          onSubmitRequest={_request => {
+            showToast('Top up belum tersedia. YUKU Pay belum terhubung ke payment gateway.', 'error');
           }}
         />
 
@@ -5665,19 +5590,8 @@ export default function App() {
           defaultAccountName={userProfile.name}
           history={partnerWithdrawals}
           onError={msg => showToast(msg, 'error')}
-          onSubmit={payload => {
-            const entry: PartnerWithdrawal = {
-              id: makeId('WD'),
-              method: payload.method,
-              accountNumber: payload.accountNumber,
-              accountName: payload.accountName,
-              amount: payload.amount,
-              date: 'Hari Ini',
-              status: 'diproses'
-            };
-            setPartnerWithdrawals(prev => [entry, ...prev]);
-            setShowWithdrawModal(false);
-            showToast(`Penarikan Rp ${payload.amount.toLocaleString('id-ID')} sedang diproses.`);
+          onSubmit={_payload => {
+            showToast('Penarikan belum tersedia. Layanan payout belum terhubung.', 'error');
           }}
         />
         <PartnerServiceSheet
