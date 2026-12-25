@@ -25,5 +25,7 @@ jobs:
       # The repository contains obsolete root-level prototype files that
       # are not part of the Vite app and currently fail the broad tsconfig
       # type-check. Build the actual app entrypoint in src/ instead.
+      - name: TypeScript check
+        run: npx tsc --noEmit -p tsconfig.app.json
       - name: Production build
         run: npm run build
