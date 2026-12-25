@@ -1192,63 +1192,11 @@ export default function App() {
   };
 
   const handleSubmitReview = () => {
-    if (!reviewOrder) return;
-    releaseEscrowToPartner(reviewOrder);
-    const trimmedComment = reviewText.trim();
-    setTalents(prev =>
-      prev.map(t => {
-        if (t.name !== reviewOrder.talentName) return t;
-        const nextReviewsCount = t.reviewsCount + 1;
-        const nextRating = Math.round(((t.rating * t.reviewsCount + reviewRating) / nextReviewsCount) * 10) / 10;
-        return {
-          ...t,
-          rating: nextRating,
-          reviewsCount: nextReviewsCount,
-          completedOrders: t.completedOrders + 1,
-          reviewsList: [
-            {
-              user: userProfile.name,
-              rating: reviewRating,
-              comment: trimmedComment || `Sesi bersama ${t.name} berjalan menyenangkan dan tepat waktu.`,
-              date: 'Baru saja'
-            },
-            ...t.reviewsList
-          ]
-        };
-      })
-    );
-    setShowReviewModal(false);
-    setReviewText('');
-    setReviewRating(5);
-    setReviewOrder(null);
-    pushNotification(
-      'Sesi Selesai & Escrow Cair',
-      `Dana bersih (${100 - commissionRate}%) pesanan ${reviewOrder.id} telah diteruskan ke ${reviewOrder.talentName}.`
-    );
-    showToast(`Sesi selesai. Dana bersih (${100 - commissionRate}%) masuk ke saldo Partner.`);
+    showToast('Ulasan dan penyelesaian pesanan belum aktif karena booking nyata belum tersedia.', 'error');
   };
 
   const handleConfirmCancel = () => {
-    if (!cancelOrderTarget) return;
-    if (!cancelReason.trim()) {
-      showToast('Mohon tuliskan alasan pembatalan singkat.', 'error');
-      return;
-    }
-    const summary = getRefundSummary(cancelOrderTarget);
-    refundOrderToUser(cancelOrderTarget, summary.amount, `Refund (${summary.percent}%)`);
-    setIncomingOrders(prev =>
-      prev.map(req =>
-        req.orderId === cancelOrderTarget.id ? { ...req, status: 'declined' } : req
-      )
-    );
-    setShowCancelModal(false);
-    setCancelReason('');
-    setCancelOrderTarget(null);
-    pushNotification(
-      'Pesanan Dibatalkan & Refund Masuk',
-      `Rp ${summary.amount.toLocaleString('id-ID')} (${summary.percent}%) dari ${cancelOrderTarget.id} dikembalikan ke YUKU Pay.`
-    );
-    showToast(`Pesanan dibatalkan. Refund Rp ${summary.amount.toLocaleString('id-ID')} (${summary.percent}%) kembali ke YUKU Pay.`, 'info');
+    showToast('Pembatalan dan refund belum aktif karena belum ada pembayaran nyata.', 'error');
   };
 
   const handleSendChat = () => {
