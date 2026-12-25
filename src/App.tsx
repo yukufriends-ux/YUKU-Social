@@ -4054,7 +4054,7 @@ export default function App() {
 
         {/* ================= CLEAN NATIVE BOTTOM TAB BAR ================= */}
         <nav
-          className="shrink-0 bg-white/95 dark:bg-[#12121C]/95 backdrop-blur-xl border-t border-[#661DC9]/[0.07] dark:border-white/[0.08] px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-30"
+          className="relative z-50 shrink-0 bg-white/95 dark:bg-[#12121C]/95 backdrop-blur-xl border-t border-[#661DC9]/[0.07] dark:border-white/[0.08] px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           aria-label="Navigasi aplikasi"
         >
           <div className="grid grid-cols-5 items-center">
