@@ -3370,11 +3370,6 @@ export default function App() {
                     logAdminAction('moderation', 'Talent Dibekukan via Laporan', `${target.name} · ${rep.reason}.`);
                     showToast(`${target.name} dibekukan & laporan ditandai selesai.`);
                   }}
-                  onChangeAdminPin={pin => {
-                    setAdminPin(pin);
-                    logAdminAction('settings', 'PIN Akses Diubah', 'PIN panel Super Admin diperbarui.');
-                    showToast('PIN akses Super Admin berhasil diperbarui.');
-                  }}
                   onClearAuditLog={() => {
                     setAdminAuditLog([]);
                     showToast('Riwayat keputusan dibersihkan.', 'info');
