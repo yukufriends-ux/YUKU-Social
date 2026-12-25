@@ -376,16 +376,19 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile>(() => ({ ...(persisted.userProfile ?? DEFAULT_USER), isLoggedIn: false }));
   const [authName, setAuthName] = useState(persisted.userProfile?.name ?? DEFAULT_USER.name);
   const [authEmail, setAuthEmail] = useState(persisted.userProfile?.email ?? DEFAULT_USER.email);
-  
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+
   useEffect(() => {
     if (!supabase) return;
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
+        setAuthUserId(null);
         setUserProfile(prev => ({ ...prev, isLoggedIn: false }));
         return;
       }
       const authUser = session.user;
       const metadata = authUser.user_metadata ?? {};
+      setAuthUserId(authUser.id);
       setUserProfile(prev => ({
         ...prev,
         name: metadata.full_name || prev.name,
@@ -397,6 +400,39 @@ export default function App() {
     });
     return () => authListener.subscription.unsubscribe();
   }, []);
+
+  // Load the authoritative profile outside the auth callback to avoid holding the auth lock.
+  useEffect(() => {
+    if (!supabase || !authUserId) return;
+    let cancelled = false;
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, phone, city, avatar_url, policy_version, policy_accepted_at')
+        .eq('id', authUserId)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        showToast('Profil belum dapat dimuat dari server. Data akun tetap tersimpan.', 'error');
+        return;
+      }
+      if (!data) return;
+      setUserProfile(prev => ({
+        ...prev,
+        name: data.full_name || prev.name,
+        phone: data.phone || prev.phone,
+        city: data.city || prev.city,
+        avatar: data.avatar_url || prev.avatar,
+        policyVersion: data.policy_version || prev.policyVersion,
+        policyAcceptedAt: data.policy_accepted_at || prev.policyAcceptedAt,
+        isLoggedIn: true
+      }));
+      if (data.full_name) setAuthName(data.full_name);
+      if (data.city) setKycCity(data.city);
+    };
+    void loadProfile();
+    return () => { cancelled = true; };
+  }, [authUserId]);
 
   // Start with empty live-data collections; Supabase-backed loaders populate these after authentication.
   const [talents, setTalents] = useState<Talent[]>([]);
@@ -5683,11 +5719,33 @@ export default function App() {
           profile={userProfile}
           cities={CITIES}
           onError={msg => showToast(msg, 'error')}
-          onSave={next => {
+          onSave={async next => {
+            if (!supabase) {
+              showToast('Koneksi server belum tersedia. Profil tidak disimpan.', 'error');
+              return;
+            }
+            const { data: authData, error: authError } = await supabase.auth.getUser();
+            if (authError || !authData.user) {
+              showToast('Sesi login tidak valid. Silakan masuk kembali.', 'error');
+              return;
+            }
+            const { error: saveError } = await supabase
+              .from('profiles')
+              .update({
+                full_name: next.name.trim(),
+                phone: next.phone || null,
+                city: next.city || null,
+                avatar_url: next.avatar || null
+              })
+              .eq('id', authData.user.id);
+            if (saveError) {
+              showToast('Gagal menyimpan profil ke server: ' + saveError.message, 'error');
+              return;
+            }
             setUserProfile(prev => ({
               ...prev,
               name: next.name,
-              email: next.email,
+              email: authData.user.email || prev.email,
               phone: next.phone,
               city: next.city,
               avatar: next.avatar,
@@ -5695,10 +5753,10 @@ export default function App() {
               emergencyContact: next.emergencyContact
             }));
             setAuthName(next.name);
-            setAuthEmail(next.email);
+            setAuthEmail(authData.user.email || authEmail);
             if (next.city) setKycCity(next.city);
             setShowEditProfileModal(false);
-            showToast('Profil & kontak darurat berhasil diperbarui.');
+            showToast('Profil utama berhasil disimpan ke Supabase. Kontak darurat dan cover masih tersimpan lokal.');
           }}
         />
         <PartnerWithdrawSheet
