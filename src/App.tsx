@@ -522,6 +522,37 @@ export default function App() {
   const activeMerchants = useMemo(() => merchants.filter(m => m.active), [merchants]);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
   const [companyAccounts, setCompanyAccounts] = useState<CompanyPaymentAccount[]>([]);
+
+  // Company payment destinations are authoritative in Supabase. RLS exposes
+  // active accounts publicly and reserves management for database super_admins.
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    const loadCompanyAccounts = async () => {
+      const { data, error } = await supabase
+        .from('company_payment_accounts')
+        .select('id, account_type, label, account_number, account_name, active, note')
+        .order('created_at', { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        console.error('Gagal memuat rekening perusahaan:', error.message);
+        setCompanyAccounts([]);
+        return;
+      }
+      setCompanyAccounts((data ?? []).map((row: any) => ({
+        id: row.id,
+        type: row.account_type,
+        label: row.label,
+        accountNumber: row.account_number,
+        accountName: row.account_name,
+        active: row.active,
+        note: row.note || ''
+      })));
+    };
+    void loadCompanyAccounts();
+    return () => { cancelled = true; };
+  }, []);
+
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>(persisted.topUpRequests ?? []);
 
   // Notifications
@@ -2963,25 +2994,72 @@ export default function App() {
                     );
                     showToast(`Pengajuan Top Up ${req.id} ditolak.`, 'info');
                   }}
-                  onSaveCompanyAccount={acc => {
+                  onSaveCompanyAccount={async acc => {
+                    if (!supabase) {
+                      showToast('Supabase belum dikonfigurasi.', 'error');
+                      return;
+                    }
+                    if (acc.type === 'qris' || acc.qrisImage) {
+                      showToast('Penyimpanan QRIS menunggu integrasi Storage privat. Rekening bank/e-wallet bisa disimpan.', 'error');
+                      return;
+                    }
+                    const { data, error } = await supabase
+                      .from('company_payment_accounts')
+                      .upsert({
+                        id: acc.id,
+                        account_type: acc.type,
+                        label: acc.label,
+                        account_number: acc.accountNumber,
+                        account_name: acc.accountName,
+                        active: acc.active,
+                        note: acc.note || '',
+                        updated_at: new Date().toISOString()
+                      }, { onConflict: 'id' })
+                      .select('id, account_type, label, account_number, account_name, active, note')
+                      .single();
+                    if (error || !data) {
+                      showToast(error?.message || 'Rekening gagal disimpan. Pastikan akun memiliki role super_admin di Supabase.', 'error');
+                      return;
+                    }
+                    const saved: CompanyPaymentAccount = {
+                      id: data.id,
+                      type: data.account_type,
+                      label: data.label,
+                      accountNumber: data.account_number,
+                      accountName: data.account_name,
+                      active: data.active,
+                      note: data.note || ''
+                    };
                     setCompanyAccounts(prev => {
-                      const exists = prev.some(item => item.id === acc.id);
-                      return exists ? prev.map(item => (item.id === acc.id ? acc : item)) : [...prev, acc];
+                      const exists = prev.some(item => item.id === saved.id);
+                      return exists ? prev.map(item => (item.id === saved.id ? saved : item)) : [...prev, saved];
                     });
                     logAdminAction(
                       'settings',
-                      'Rekening / QRIS Diperbarui',
-                      `${acc.label} · ${acc.accountName} (${acc.active ? 'Aktif' : 'Nonaktif'}).`
+                      'Rekening Perusahaan Diperbarui',
+                      `${saved.label} · ${saved.accountName} (${saved.active ? 'Aktif' : 'Nonaktif'}).`
                     );
-                    showToast(`${acc.label} berhasil disimpan.`);
+                    showToast(`${saved.label} tersimpan di Supabase.`);
                   }}
-                  onDeleteCompanyAccount={id => {
+                  onDeleteCompanyAccount={async id => {
+                    if (!supabase) {
+                      showToast('Supabase belum dikonfigurasi.', 'error');
+                      return;
+                    }
                     const target = companyAccounts.find(a => a.id === id);
+                    const { error } = await supabase
+                      .from('company_payment_accounts')
+                      .delete()
+                      .eq('id', id);
+                    if (error) {
+                      showToast('Rekening gagal dihapus. Pastikan akun memiliki role super_admin di Supabase.', 'error');
+                      return;
+                    }
                     setCompanyAccounts(prev => prev.filter(a => a.id !== id));
                     if (target) {
-                      logAdminAction('settings', 'Rekening / QRIS Dihapus', target.label);
+                      logAdminAction('settings', 'Rekening Perusahaan Dihapus', target.label);
                     }
-                    showToast('Metode pembayaran dihapus.', 'info');
+                    showToast('Rekening dihapus dari Supabase.', 'info');
                   }}
                   onApproveKyc={item => {
                     setKycQueue(prev => prev.map(k => (k.id === item.id ? { ...k, status: 'approved' } : k)));
