@@ -1,0 +1,6 @@
+{
+  "name": "YUKU - Jasa Teman & Profesional",
+  "description": "Platform terpercaya untuk jasa teman berbayar dan jasa profesional pilihan terbaik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
