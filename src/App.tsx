@@ -555,6 +555,71 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
+  // Live KYC queue: the database RLS policy grants this query only to the
+  // signed-in Super Admin. Document URLs are short-lived and never public.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || adminSession?.role !== 'superadmin') {
+      setKycQueue([]);
+      return;
+    }
+    let cancelled = false;
+    const loadKycQueue = async () => {
+      const { data: rows, error } = await client
+        .from('kyc_submissions')
+        .select('id,user_id,legal_name,status,ktp_object_path,selfie_object_path,submitted_at')
+        .order('submitted_at', { ascending: false })
+        .limit(100);
+      if (cancelled) return;
+      if (error) {
+        console.error('Gagal memuat antrean KYC:', error.message);
+        setKycQueue([]);
+        return;
+      }
+      const userIds = [...new Set((rows ?? []).map((row: any) => row.user_id))];
+      const [profilesResult, rolesResult] = userIds.length
+        ? await Promise.all([
+            client.from('profiles').select('id,city').in('id', userIds),
+            client.from('user_roles').select('user_id,role').in('user_id', userIds)
+          ])
+        : [{ data: [], error: null }, { data: [], error: null }];
+      if (cancelled) return;
+      if (profilesResult.error || rolesResult.error) {
+        console.error('Gagal memuat profil terkait KYC.');
+        setKycQueue([]);
+        return;
+      }
+      const profileById = new Map((profilesResult.data ?? []).map((p: any) => [p.id, p]));
+      const rolesById = new Map<string, string[]>();
+      (rolesResult.data ?? []).forEach((r: any) => {
+        rolesById.set(r.user_id, [...(rolesById.get(r.user_id) ?? []), r.role]);
+      });
+      const mapped = await Promise.all((rows ?? []).map(async (row: any) => {
+        const [ktpResult, selfieResult] = await Promise.all([
+          client.storage.from('yuku-kyc-private').createSignedUrl(row.ktp_object_path, 120),
+          client.storage.from('yuku-kyc-private').createSignedUrl(row.selfie_object_path, 120)
+        ]);
+        const profile: any = profileById.get(row.user_id);
+        const roles = rolesById.get(row.user_id) ?? [];
+        const roleLabel = roles.includes('partner') ? 'Partner' : roles.includes('merchant') ? 'Merchant' : 'Pengguna';
+        return {
+          id: row.id,
+          name: row.legal_name,
+          role: roleLabel,
+          nik: 'Tersimpan terenkripsi',
+          city: profile?.city || '-',
+          submittedAt: row.submitted_at,
+          status: row.status,
+          ktpPhoto: ktpResult.error ? undefined : ktpResult.data?.signedUrl,
+          selfiePhoto: selfieResult.error ? undefined : selfieResult.data?.signedUrl
+        } as PendingKycItem;
+      }));
+      if (!cancelled) setKycQueue(mapped);
+    };
+    void loadKycQueue();
+    return () => { cancelled = true; };
+  }, [adminSession?.role]);
+
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>(persisted.topUpRequests ?? []);
 
   // Notifications
