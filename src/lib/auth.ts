@@ -1,6 +1,6 @@
 import { requireSupabase } from './supabase';
 
-/** Real Supabase Auth helpers. The legacy demo AuthScreen is not wired to these yet. */
+/** Real Supabase Auth helpers. */
 export async function signInWithPassword(email: string, password: string) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithPassword({ email, password });
@@ -17,7 +17,10 @@ export async function signUpWithPassword(
   const { data, error } = await client.auth.signUp({
     email,
     password,
-    options: { data: metadata },
+    options: {
+      data: metadata,
+      emailRedirectTo: window.location.origin,
+    },
   });
   if (error) throw error;
   return data;
