@@ -133,8 +133,6 @@ export function AdminPanel({
   posts,
   reports,
   auditLog,
-  onApproveKyc,
-  onRejectKyc,
   onReleaseEscrow,
   onRefundEscrow,
   onApproveWithdrawal,
