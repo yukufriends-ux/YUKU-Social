@@ -405,9 +405,10 @@ export default function App() {
   // Load the authoritative profile outside the auth callback to avoid holding the auth lock.
   useEffect(() => {
     if (!supabase || !authUserId) return;
+    const client = supabase;
     let cancelled = false;
     const loadProfile = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('profiles')
         .select('full_name, phone, city, avatar_url, is_adult_confirmed, policy_version, policy_accepted_at')
         .eq('id', authUserId)
