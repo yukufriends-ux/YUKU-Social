@@ -177,12 +177,12 @@ const DEFAULT_USER: UserProfile = {
 };
 
 const DEFAULT_PARTNER_PROFILE: PartnerServiceProfile = {
-  displayName: 'Partner YUKU',
-  role: 'Fotografer & Teman Hangout',
-  city: 'Jakarta',
-  rate: 150000,
-  scheduleNote: 'Senin - Minggu · 09:00 - 20:00',
-  bio: 'Siap menemani aktivitas positif di area publik yang aman dan nyaman.'
+  displayName: '',
+  role: '',
+  city: '',
+  rate: 0,
+  scheduleNote: '',
+  bio: ''
 };
 
 const getTodayIsoDate = (): string => {
@@ -3016,7 +3016,7 @@ export default function App() {
                     showToast('Pencairan belum aktif: rekening payout dan penyedia transfer belum terhubung.', 'error');
                   }}
                   onRejectWithdrawal={_item => {
-                    showToast('Penolakan pencairan belum tersedia karena saldo dan payout masih mode demo.', 'error');
+                    showToast('Penolakan pencairan belum tersedia: data payout belum terhubung ke backend.', 'error');
                   }}
                   onToggleSuspendTalent={talent => {
                     const nextSuspended = !talent.suspended;
