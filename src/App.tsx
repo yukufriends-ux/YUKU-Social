@@ -3167,28 +3167,39 @@ export default function App() {
                     }
                     showToast('Rekening dihapus dari Supabase.', 'info');
                   }}
-                  onApproveKyc={item => {
+                  onApproveKyc={async item => {
+                    if (!supabase) {
+                      showToast('Koneksi Supabase belum tersedia.', 'error');
+                      return;
+                    }
+                    const { error } = await supabase.rpc('review_kyc_submission', {
+                      p_submission_id: item.id,
+                      p_decision: 'approved',
+                      p_reviewer_note: null
+                    });
+                    if (error) {
+                      showToast(`Gagal menyetujui KYC: ${error.message}`, 'error');
+                      return;
+                    }
                     setKycQueue(prev => prev.map(k => (k.id === item.id ? { ...k, status: 'approved' } : k)));
-                    setTalents(prev =>
-                      prev.map(t =>
-                        item.talentId
-                          ? t.id === item.talentId
-                            ? { ...t, verifiedId: true, suspended: false }
-                            : t
-                          : t.name.trim().toLowerCase() === item.name.trim().toLowerCase()
-                            ? { ...t, verifiedId: true, suspended: false }
-                            : t
-                      )
-                    );
-                    logAdminAction('kyc', 'KYC Disetujui', `${item.name} (${item.role}) di ${item.city}.`);
-                    pushNotification('Verifikasi KYC Disetujui', `Profil ${item.name} kini tampil terverifikasi.`);
-                    showToast(`KYC ${item.name} disetujui & lencana aktif.`);
+                    showToast(`KYC ${item.name} disetujui di backend. Profil tidak dipublikasikan otomatis.`);
                   }}
-                  onRejectKyc={item => {
+                  onRejectKyc={async item => {
+                    if (!supabase) {
+                      showToast('Koneksi Supabase belum tersedia.', 'error');
+                      return;
+                    }
+                    const { error } = await supabase.rpc('review_kyc_submission', {
+                      p_submission_id: item.id,
+                      p_decision: 'rejected',
+                      p_reviewer_note: null
+                    });
+                    if (error) {
+                      showToast(`Gagal menolak KYC: ${error.message}`, 'error');
+                      return;
+                    }
                     setKycQueue(prev => prev.map(k => (k.id === item.id ? { ...k, status: 'rejected' } : k)));
-                    logAdminAction('kyc', 'KYC Ditolak', `${item.name} (${item.role}).`);
-                    pushNotification('Verifikasi KYC Ditolak', `Pengajuan ${item.name} belum lolos verifikasi.`);
-                    showToast(`KYC ${item.name} ditolak.`, 'info');
+                    showToast(`KYC ${item.name} ditolak dan dicatat di audit log.`, 'info');
                   }}
                   onReleaseEscrow={_order => {
                     showToast('Escrow belum aktif: dana booking belum ditahan oleh payment gateway.', 'error');
