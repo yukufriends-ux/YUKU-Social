@@ -1388,10 +1388,20 @@ export default function App() {
     showToast('Akun dan seluruh data lokal berhasil dihapus.', 'info');
   };
 
-  // Core workflows still have transient client-side state and are not production-ready.
-  // Fail closed on production builds until authentication, API, wallet and KYC
-  // operations have all been migrated to trusted server-side services.
-  if (import.meta.env.PROD && import.meta.env.VITE_YUKU_PRODUCTION_UNLOCK !== 'verified') {
+  // Preview deployments may be used for controlled testing, but the stable
+  // production hostname (and every custom production domain) remains fail-closed.
+  // Cloudflare preview hostnames use: <deployment-id>-yuku-social.yukufriends.workers.dev
+  const currentHostname = window.location.hostname.toLowerCase();
+  const isCloudflarePreview =
+    currentHostname.endsWith('-yuku-social.yukufriends.workers.dev') &&
+    currentHostname !== 'yuku-social.yukufriends.workers.dev';
+
+  // Core workflows are not production-ready. Never unlock production by env var alone.
+  if (
+    import.meta.env.PROD &&
+    !isCloudflarePreview &&
+    import.meta.env.VITE_YUKU_PRODUCTION_UNLOCK !== 'verified'
+  ) {
     return (
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-3xl border border-amber-400/30 bg-slate-900 p-6 space-y-4">
