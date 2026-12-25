@@ -21,7 +21,6 @@ interface AuthScreenProps {
     roleIntent: 'user' | 'partner';
     consent: boolean;
   }) => void;
-  onPreviewGuest: () => void;
 }
 
 export function AuthScreen({
@@ -33,8 +32,7 @@ export function AuthScreen({
   toast,
   onError,
   onLogin,
-  onRegister,
-  onPreviewGuest
+  onRegister
 }: AuthScreenProps) {
   const { brandName } = useBrandAppearance();
   const brandLabel = brandName?.trim() || 'YUKU';
@@ -333,19 +331,6 @@ export function AuthScreen({
             </button>
           </p>
         </form>
-
-        <div className="space-y-1.5 text-center pb-1">
-          <button
-            type="button"
-            onClick={onPreviewGuest}
-            className="text-[12px] font-semibold text-[#661DC9] dark:text-[#B98EFF] cursor-pointer"
-          >
-            Lewati & lihat pratinjau aplikasi
-          </button>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
-            Data tersimpan di perangkat ini untuk pengalaman pratinjau.
-          </p>
-        </div>
 
         <TermsPrivacySheet
           open={showTerms}
