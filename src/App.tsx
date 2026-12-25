@@ -599,6 +599,7 @@ export default function App() {
   const [showFaqModal, setShowFaqModal] = useState(false);
   const [showReferralModal, setShowReferralModal] = useState(false);
   const [showKycModal, setShowKycModal] = useState(false);
+  const [showBecomeTalentModal, setShowBecomeTalentModal] = useState(false);
   const [kycNik, setKycNik] = useState('');
   const [kycCity, setKycCity] = useState(persisted.userProfile?.city || 'Jakarta Selatan');
   const [kycKtpPhoto, setKycKtpPhoto] = useState('');
@@ -1438,8 +1439,6 @@ export default function App() {
               isLoggedIn: true
             }));
             if (roleIntent === 'partner') {
-              setNewTalentName(name);
-              setNewTalentCity(city);
               setActiveTab('profil');
               setAppMode('user');
               setShowBecomeTalentModal(true);
