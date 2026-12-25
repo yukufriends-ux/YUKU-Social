@@ -430,6 +430,65 @@ export default function App() {
 
   // Start with empty live-data collections; Supabase-backed loaders populate these after authentication.
   const [talents, setTalents] = useState<Talent[]>([]);
+
+  // Public partner catalogue is read from Supabase; only approved, published
+  // partners with at least one active service are eligible for discovery.
+  useEffect(() => {
+    let cancelled = false;
+    const loadPublishedPartners = async () => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('partner_profiles')
+        .select(
+          'id, partner_kind, display_name, headline, bio, city, average_rating, review_count, profiles:profiles!partner_profiles_user_id_fkey(full_name, city, avatar_url), services!inner(id, title, description, category, rate_amount, rate_unit, is_active)'
+        )
+        .eq('is_published', true)
+        .eq('verification_status', 'approved')
+        .eq('services.is_active', true);
+
+      if (cancelled) return;
+      if (error) {
+        console.error('Gagal memuat katalog partner YUKU:', error.message);
+        setTalents([]);
+        return;
+      }
+
+      const published: Talent[] = (data ?? []).flatMap((partner: any) => {
+        const service = Array.isArray(partner.services) ? partner.services[0] : partner.services;
+        if (!service) return [];
+        const profile = Array.isArray(partner.profiles) ? partner.profiles[0] : partner.profiles;
+        const category = partner.partner_kind === 'professional' ? 'professional' : 'companion';
+        const rate = Number(service.rate_amount);
+        if (!Number.isFinite(rate) || rate <= 0) return [];
+
+        return [{
+          id: partner.id,
+          name: partner.display_name || profile?.full_name || 'Partner YUKU',
+          role: partner.headline || service.title,
+          category,
+          subCategory: service.category || service.title,
+          rating: Number(partner.average_rating) || 0,
+          reviewsCount: Number(partner.review_count) || 0,
+          rate,
+          rateUnit: category === 'companion' ? 'jam' : 'proyek',
+          location: partner.city || profile?.city || '',
+          isOnline: false,
+          image: profile?.avatar_url || USER_AVATAR_IMAGE,
+          bio: partner.bio || service.description || '',
+          skills: [service.title],
+          completedOrders: 0,
+          verifiedId: true,
+          suspended: false,
+          portfolio: [],
+          reviewsList: []
+        }];
+      });
+      setTalents(published);
+    };
+
+    void loadPublishedPartners();
+    return () => { cancelled = true; };
+  }, []);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
