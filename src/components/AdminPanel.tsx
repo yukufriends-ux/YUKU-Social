@@ -1337,7 +1337,7 @@ export function AdminPinModal({
 
         {loginRole === 'superadmin' ? (
           <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Masukkan PIN akses penuh Super Admin. PIN pratinjau awal: <strong className="text-slate-800 dark:text-white tabular-nums">2026</strong>.
+            Akses Super Admin harus diverifikasi melalui role resmi di Supabase. PIN lokal/pratinjau tidak berlaku.
           </p>
         ) : activeStaff.length === 0 ? (
           <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-2xl p-3">
