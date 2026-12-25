@@ -1719,7 +1719,7 @@ export default function App() {
               phone,
               city
             });
-            if (!session) {
+            if (!session || !user) {
               showToast('Akun dibuat. Silakan verifikasi email sebelum masuk.', 'info');
               return;
             }
