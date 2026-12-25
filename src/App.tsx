@@ -71,6 +71,8 @@ import { AdminPanel, AdminPinModal } from './components/AdminPanel';
 import { MerchantPortal } from './components/MerchantPortal';
 import { TopUpSheet } from './components/TopUpSheet';
 import { AuthScreen } from './components/AuthScreen';
+import { signInWithPassword, signUpWithPassword } from './lib/auth';
+import { supabase } from './lib/supabase';
 import { readAndCompressImage } from './utils/imageUpload';
 import {
   Talent,
@@ -383,9 +385,31 @@ export default function App() {
 
   // Core Data State
   const [appMode, setAppMode] = useState<AppMode>('user');
-  const [userProfile, setUserProfile] = useState<UserProfile>(persisted.userProfile ?? DEFAULT_USER);
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => ({ ...(persisted.userProfile ?? DEFAULT_USER), isLoggedIn: false }));
   const [authName, setAuthName] = useState(persisted.userProfile?.name ?? DEFAULT_USER.name);
   const [authEmail, setAuthEmail] = useState(persisted.userProfile?.email ?? DEFAULT_USER.email);
+  
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        setUserProfile(prev => ({ ...prev, isLoggedIn: false }));
+        return;
+      }
+      const authUser = session.user;
+      const metadata = authUser.user_metadata ?? {};
+      setUserProfile(prev => ({
+        ...prev,
+        name: metadata.full_name || prev.name,
+        email: authUser.email || prev.email,
+        phone: metadata.phone || prev.phone,
+        city: metadata.city || prev.city,
+        isLoggedIn: true
+      }));
+    });
+    return () => authListener.subscription.unsubscribe();
+  }, []);
+
   const [talents, setTalents] = useState<Talent[]>(() => {
     if (!persisted.talents) return INITIAL_TALENTS;
     const seedById = new Map(INITIAL_TALENTS.map(item => [item.id, item]));
@@ -1666,44 +1690,66 @@ export default function App() {
         acceptedAt={userProfile.policyAcceptedAt}
         toast={toast}
         onError={msg => showToast(msg, 'error')}
-        onLogin={({ name, email }) => {
-          setAuthName(name);
-          setAuthEmail(email);
-          setUserProfile(prev => ({
-            ...prev,
-            name,
-            email,
-            policyVersion: CURRENT_POLICY_VERSION,
-            policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
-            isLoggedIn: true
-          }));
-          showToast(`Selamat datang kembali, ${name}!`);
+        onLogin={async ({ name, email, password }) => {
+          try {
+            const { user } = await signInWithPassword(email, password);
+            const metadata = user.user_metadata ?? {};
+            const signedInName = metadata.full_name || name;
+            setAuthName(signedInName);
+            setAuthEmail(user.email || email);
+            setUserProfile(prev => ({
+              ...prev,
+              name: signedInName,
+              email: user.email || email,
+              phone: metadata.phone || prev.phone,
+              city: metadata.city || prev.city,
+              policyVersion: CURRENT_POLICY_VERSION,
+              policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
+              isLoggedIn: true
+            }));
+            showToast(`Selamat datang kembali, ${signedInName}!`);
+          } catch (error) {
+            showToast(error instanceof Error ? error.message : 'Gagal masuk. Periksa email dan kata sandi.', 'error');
+          }
         }}
-        onRegister={({ name, email, phone, city, roleIntent }) => {
-          setAuthName(name);
-          setAuthEmail(email);
-          setKycCity(city);
-          setUserProfile(prev => ({
-            ...prev,
-            name,
-            email,
-            phone,
-            city,
-            policyVersion: CURRENT_POLICY_VERSION,
-            policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
-            isLoggedIn: true
-          }));
-          if (roleIntent === 'partner') {
-            setNewTalentName(name);
-            setNewTalentCity(city);
-            setActiveTab('profil');
-            setAppMode('user');
-            setShowBecomeTalentModal(true);
-            showToast('Akun dibuat! Lengkapi formulir Partner Anda.');
-          } else {
-            setActiveTab('beranda');
-            setAppMode('user');
-            showToast(`Pendaftaran berhasil. Selamat datang, ${name}!`);
+        onRegister={async ({ name, email, password, phone, city, roleIntent }) => {
+          try {
+            const { user, session } = await signUpWithPassword(email, password, {
+              full_name: name,
+              phone,
+              city
+            });
+            if (!session) {
+              showToast('Akun dibuat. Silakan verifikasi email sebelum masuk.', 'info');
+              return;
+            }
+            setAuthName(name);
+            setAuthEmail(user.email || email);
+            setKycCity(city);
+            setUserProfile(prev => ({
+              ...prev,
+              name,
+              email: user.email || email,
+              phone,
+              city,
+              policyVersion: CURRENT_POLICY_VERSION,
+              policyAcceptedAt: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`,
+              isLoggedIn: true
+            }));
+            if (roleIntent === 'partner') {
+              setNewTalentName(name);
+              setNewTalentCity(city);
+              setActiveTab('profil');
+              setAppMode('user');
+              setShowBecomeTalentModal(true);
+              showToast('Akun dibuat! Lengkapi formulir Partner Anda.');
+            } else {
+              setActiveTab('beranda');
+              setAppMode('user');
+              showToast(`Pendaftaran berhasil. Selamat datang, ${name}!`);
+            }
+          } catch (error) {
+            showToast(error instanceof Error ? error.message : 'Pendaftaran gagal. Coba lagi.', 'error');
           }
         }}
         onPreviewGuest={() => {
