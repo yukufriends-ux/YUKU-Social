@@ -3308,18 +3308,7 @@ export default function App() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => {
-                                setIncomingOrders(prev =>
-                                  prev.map(i => (i.id === req.id ? { ...i, status: 'accepted' } : i))
-                                );
-                                if (req.orderId) {
-                                  setOrders(prev =>
-                                    prev.map(o =>
-                                      o.id === req.orderId ? { ...o, partnerStatus: 'accepted' } : o
-                                    )
-                                  );
-                                }
-                                pushNotification('Pesanan Diterima Partner', `${req.title} dikonfirmasi siap jalan.`);
-                                showToast(`Order dari ${req.clientName} diterima & status tersinkron.`);
+                                showToast('Penerimaan pesanan belum aktif karena booking belum tersimpan di server.', 'error');
                               }}
                               className="flex-1 h-10 rounded-full bg-[#661DC9] text-white text-xs font-semibold cursor-pointer"
                             >
@@ -3327,17 +3316,7 @@ export default function App() {
                             </button>
                             <button
                               onClick={() => {
-                                setIncomingOrders(prev =>
-                                  prev.map(i => (i.id === req.id ? { ...i, status: 'declined' } : i))
-                                );
-                                if (req.orderId) {
-                                  const linked = orders.find(o => o.id === req.orderId);
-                                  if (linked) {
-                                    refundOrderToUser(linked, linked.totalPrice, 'Refund (Partner Menolak)');
-                                  }
-                                }
-                                pushNotification('Pesanan Ditolak Partner', `${req.title} dibatalkan dan dana dikembalikan.`);
-                                showToast(`Order ditolak. Dana otomatis kembali ke Pengguna.`, 'info');
+                                showToast('Penolakan pesanan belum aktif karena belum ada booking dan pembayaran nyata.', 'error');
                               }}
                               className="px-5 h-10 rounded-full bg-[#F3EFFC] dark:bg-white/10 text-xs font-semibold cursor-pointer"
                             >
