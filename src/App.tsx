@@ -1605,7 +1605,7 @@ export default function App() {
         </div>
       </div>
       {/* ================= NATIVE MOBILE APP SHELL ================= */}
-      <div className="w-full max-w-[430px] h-[100dvh] sm:h-[calc(100dvh-2rem)] sm:min-h-[600px] sm:max-h-[920px] sm:my-4 sm:rounded-[38px] sm:ring-1 sm:ring-[#661DC9]/12 dark:sm:ring-white/10 sm:shadow-[0_24px_80px_rgba(102,29,201,0.18)] bg-[#FAF9FE] dark:bg-[#0B0B12] flex flex-col overflow-hidden relative">
+      <div className="w-full max-w-[430px] h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-5rem)] sm:min-h-0 sm:max-h-[920px] sm:my-4 sm:rounded-[38px] sm:ring-1 sm:ring-[#661DC9]/12 dark:sm:ring-white/10 sm:shadow-[0_24px_80px_rgba(102,29,201,0.18)] bg-[#FAF9FE] dark:bg-[#0B0B12] flex flex-col overflow-hidden relative">
         {/* In-app Snackbar / Toast (contained inside app screen) */}
         {toast && (
           <div
