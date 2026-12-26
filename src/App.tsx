@@ -1599,13 +1599,8 @@ export default function App() {
   return (
     <BrandAppearanceProvider value={brandAppearance}>
       <div className="min-h-[100dvh] bg-[#EDE9FE] dark:bg-[#05050A] text-slate-900 dark:text-slate-100 antialiased selection:bg-[#661DC9] selection:text-white transition-colors duration-200 flex flex-col items-center">
-      <div className="w-full max-w-[430px] mx-auto px-3 pt-2">
-        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-[11px] leading-4 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-200">
-          <strong>TRANSAKSI BELUM AKTIF:</strong> booking, pembayaran, wallet, escrow, dan penarikan belum terhubung penuh ke backend dan belum boleh digunakan untuk transaksi nyata.
-        </div>
-      </div>
       {/* ================= NATIVE MOBILE APP SHELL ================= */}
-      <div className="w-full max-w-[430px] h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-5rem)] sm:min-h-0 sm:max-h-[920px] sm:my-4 sm:rounded-[38px] sm:ring-1 sm:ring-[#661DC9]/12 dark:sm:ring-white/10 sm:shadow-[0_24px_80px_rgba(102,29,201,0.18)] bg-[#FAF9FE] dark:bg-[#0B0B12] flex flex-col overflow-hidden relative">
+      <div className="w-full max-w-[430px] h-[100dvh] sm:h-[calc(100dvh-2rem)] sm:min-h-[600px] sm:max-h-[920px] sm:my-4 sm:rounded-[38px] sm:ring-1 sm:ring-[#661DC9]/12 dark:sm:ring-white/10 sm:shadow-[0_24px_80px_rgba(102,29,201,0.18)] bg-[#FAF9FE] dark:bg-[#0B0B12] flex flex-col overflow-hidden relative">
         {/* In-app Snackbar / Toast (contained inside app screen) */}
         {toast && (
           <div
