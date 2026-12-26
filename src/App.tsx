@@ -523,6 +523,46 @@ export default function App() {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
   const [companyAccounts, setCompanyAccounts] = useState<CompanyPaymentAccount[]>([]);
 
+  // Audit history is read from the protected Supabase table, never browser storage.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !authUserId) {
+      setAdminAuditLog([]);
+      return;
+    }
+    let cancelled = false;
+    const loadAuditLog = async () => {
+      const { data, error } = await client
+        .from('audit_logs')
+        .select('id, action, entity_type, metadata, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (cancelled) return;
+      if (error) {
+        console.error('Gagal memuat audit log Superadmin:', error.message);
+        setAdminAuditLog([]);
+        return;
+      }
+      const entries: AdminAuditEntry[] = (data ?? []).map((row: any) => {
+        const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+        const allowedCategories: AdminAuditEntry['category'][] = ['kyc', 'escrow', 'payout', 'topup', 'moderation', 'settings'];
+        const category = allowedCategories.includes(metadata.category) ? metadata.category : 'settings';
+        const date = new Date(row.created_at);
+        return {
+          id: row.id,
+          category,
+          action: row.action,
+          detail: typeof metadata.detail === 'string' ? metadata.detail : row.entity_type,
+          actor: 'Super Admin',
+          timestamp: date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+        };
+      });
+      setAdminAuditLog(entries);
+    };
+    void loadAuditLog();
+    return () => { cancelled = true; };
+  }, [authUserId]);
+
   // Company payment destinations are authoritative in Supabase. RLS exposes
   // active accounts publicly and reserves management for database super_admins.
   useEffect(() => {
@@ -1129,18 +1169,34 @@ export default function App() {
     };
   };
 
-  const logAdminAction = (
+  const logAdminAction = async (
     category: AdminAuditEntry['category'],
     action: string,
     detail: string
   ) => {
+    const client = supabase;
+    if (!client || !authUserId) {
+      showToast('Audit gagal disimpan: sesi Supabase tidak tersedia.', 'error');
+      return;
+    }
+    const { data, error } = await client.rpc('write_admin_audit_log', {
+      p_action: action,
+      p_entity_type: category,
+      p_metadata: { category, detail }
+    });
+    if (error || !data) {
+      console.error('Gagal menyimpan audit log Superadmin:', error?.message);
+      showToast('Perubahan tercatat di layar, tetapi audit server gagal disimpan. Periksa akses Superadmin.', 'error');
+      return;
+    }
+    const now = new Date();
     const entry: AdminAuditEntry = {
-      id: makeId('AUD'),
+      id: data,
       category,
       action,
       detail,
-      actor: adminSession?.name || 'Super Admin',
-      timestamp: `${formatIndoDate(getTodayIsoDate())}, ${getNowClock()}`
+      actor: 'Super Admin',
+      timestamp: now.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
     };
     setAdminAuditLog(prev => [entry, ...prev].slice(0, 50));
   };
@@ -3306,8 +3362,7 @@ export default function App() {
                     showToast(`${target.name} dibekukan & laporan ditandai selesai.`);
                   }}
                   onClearAuditLog={() => {
-                    setAdminAuditLog([]);
-                    showToast('Riwayat keputusan dibersihkan.', 'info');
+                    showToast('Audit log server bersifat permanen dan tidak dapat dihapus dari panel.', 'info');
                   }}
                   onLockPanel={() => {
                     setAdminSession(null);
